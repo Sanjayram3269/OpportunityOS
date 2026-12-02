@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from sqlalchemy import DateTime, Index, Integer, String, Text, func
+from sqlalchemy import DateTime, Index, Integer, String, Text, func, JSON
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base
@@ -22,12 +22,13 @@ class AutomationRun(Base):
     __tablename__ = "automation_runs"
 
     id: Mapped[int] = mapped_column(primary_key=True)
+    source_key: Mapped[str | None] = mapped_column(String(80), index=True)
+    metrics: Mapped[dict | None] = mapped_column(JSON)
 
     run_id: Mapped[str] = mapped_column(
         String(20),
         nullable=False,
         unique=True,
-        index=True,
     )
 
     trigger: Mapped[str] = mapped_column(

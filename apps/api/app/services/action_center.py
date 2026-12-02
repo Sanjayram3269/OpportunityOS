@@ -20,8 +20,8 @@ from __future__ import annotations
 import logging
 from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import and_, func
-from sqlalchemy.orm import Session
+from sqlalchemy import and_, func, or_, select
+from sqlalchemy.orm import Session, aliased
 
 from app.models.application import (
     ACTION_COMPLETED,
@@ -474,7 +474,8 @@ def _generate_outreach_actions(
     """Generate actions for outreach messages that need attention."""
     actions: list[Action] = []
 
-    messages = db.query(Message).all()
+    # The relationship workflow manages its own state and direct review link.
+    messages = db.query(Message).filter(Message.review_packet["managed"].as_boolean().is_not(True)).all()
 
     for msg in messages:
         if msg.status == "PENDING_APPROVAL":
@@ -746,6 +747,18 @@ def start_action(db: Session, action_id: int) -> Action:
     return action
 
 
+def current_action_filter():
+    newer = aliased(Action)
+    # Keep historical rows, but show the current task for each managed outreach draft.
+    replaced = select(newer.id).where(
+        newer.entity_type == Action.entity_type,
+        newer.entity_id == Action.entity_id,
+        newer.action_type == Action.action_type,
+        newer.id > Action.id,
+    ).exists()
+    return or_(Action.entity_type != "relationship_message", Action.action_type != "REVIEW_OUTREACH", ~replaced)
+
+
 def list_actions(
     db: Session,
     *,
@@ -757,7 +770,7 @@ def list_actions(
     offset: int = 0,
 ) -> list[Action]:
     """List actions with optional filters."""
-    query = db.query(Action)
+    query = db.query(Action).filter(current_action_filter())
     if status is not None:
         query = query.filter(Action.status == status)
     if action_type is not None:
@@ -784,24 +797,26 @@ def get_action_summary(db: Session) -> dict:
     """Get a summary of action states."""
     from sqlalchemy import func
 
-    total = db.query(func.count(Action.id)).scalar() or 0
+    current = current_action_filter()
+    total = db.query(func.count(Action.id)).filter(current).scalar() or 0
 
     by_status = dict(
         db.query(Action.status, func.count(Action.id))
+        .filter(current)
         .group_by(Action.status)
         .all()
     )
 
     by_priority = dict(
         db.query(Action.priority, func.count(Action.id))
-        .filter(Action.status == ACTION_OPEN)
+        .filter(current, Action.status == ACTION_OPEN)
         .group_by(Action.priority)
         .all()
     )
 
     by_type = dict(
         db.query(Action.action_type, func.count(Action.id))
-        .filter(Action.status == ACTION_OPEN)
+        .filter(current, Action.status == ACTION_OPEN)
         .group_by(Action.action_type)
         .all()
     )

@@ -115,11 +115,10 @@ Browser ── HttpOnly session cookie ──> Next.js BFF (/api/bff/*) ── B
   / 15 min per client) and sets an **HttpOnly, SameSite=Lax
   (Secure in production)** session cookie signed with HMAC-SHA256 over
   `SESSION_SECRET`, carrying its own expiry. `GET /api/auth/session`
-  reports validity; `POST /api/auth/logout` clears the cookie.
-- **Session integrity:** the cookie value is `v1.<expiry>.<hmac>`; the BFF
-  verifies the HMAC (constant time) and expiry on every request. Tampered,
-  expired, or forged cookies get `401`. There is no server-side session
-  store — rotating `SESSION_SECRET` invalidates every session at once.
+  reports validity; `POST /api/auth/logout` revokes the session and clears the cookie.
+- **Session integrity:** the cookie value is `v2.<expiry>.<id>.<hmac>`.
+  The BFF checks the signature, expiry, and active session ID on every
+  request. Tampered, expired, or revoked cookies get `401` at the proxy.
 - **Proxy allowlist:** only explicit path+method pairs used by the app are
   proxied (see `apps/web/src/lib/server/proxy.ts`). Unknown paths get
   `404`, wrong methods `405`; path segments are charset-restricted so
@@ -171,10 +170,10 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"  # SESS
 - The sign-in token (`BFF_LOGIN_TOKEN`) is a bearer credential typed into
   the login form. Treat it like a password; it transits the browser once
   (over HTTPS) but is never stored client-side.
-- Sessions are **stateless**: there is no revocation list. To force-logout
-  all sessions, rotate `SESSION_SECRET` (all cookies instantly fail HMAC
-  verification) and restart the Next.js server. Individual session logout
-  only clears that browser's cookie.
+- Active sessions are held in memory by a **single Next.js process**.
+  Logout revokes the current session immediately. Restarting the BFF
+  clears every session. Multiple BFF workers or instances would require
+  a shared session store.
 - The login rate limiter is in-memory per process and resets on restart;
   it is a speed bump, not a substitute for network-level protection.
 - XSS can still exercise the app as the signed-in user (same-origin
@@ -215,14 +214,12 @@ baked into a bundle.
 2. **`BFF_LOGIN_TOKEN`** (sign-in credential):
    1. Generate a new value, update `apps/web/.env.local`, restart the web
       server. The old value is rejected at `/login` immediately.
-   2. Existing sessions stay valid until expiry (they don't embed the
-      login token). To cut them off too, also rotate `SESSION_SECRET`.
+   2. Restarting the BFF also ends all existing browser sessions.
 3. **`SESSION_SECRET`** (session signing key — **the kill switch**):
    1. Generate a new 32+ char value, update `apps/web/.env.local`, restart
       the web server.
-   2. **Every active session is invalidated at once** (HMAC verification
-      fails); all browsers redirect to `/login`. This is the only
-      force-logout mechanism — there is no session store.
+   2. **Every active session is invalidated at once**. Restarting clears
+      the active sessions and the old cookies also fail HMAC verification.
 
 Keep old secrets out of shell history where practical (`read -s`, a
 secrets manager, or an editor buffer cleared afterward).

@@ -16,7 +16,8 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_db
-from app.models.application import APPLICATION_TRANSITIONS, TERMINAL_STATUSES
+from app.models.application import APPLICATION_TRANSITIONS, TERMINAL_STATUSES, Application
+from app.models.application_preparation import ApplicationPreparation
 from app.services.action_center import (
     ACTION_COMPLETED,
     ACTION_DISMISSED,
@@ -87,6 +88,7 @@ def list_applications_route(
             "lead_id": a.lead_id,
             "status": a.status,
             "application_url": a.application_url,
+            "resume_version_id": a.resume_version_id,
             "notes": a.notes,
             "rejection_reason": a.rejection_reason,
             "applied_at": a.applied_at.isoformat() if a.applied_at else None,
@@ -251,6 +253,9 @@ def ready_application(application_id: int, body: ApplicationTransition = Applica
 
 @router.post("/applications/{application_id}/apply")
 def apply_application(application_id: int, body: ApplicationTransition = ApplicationTransition(), db: Session = Depends(get_db)):
+    app = db.get(Application, application_id, with_for_update=True)
+    if app is not None and db.get(ApplicationPreparation, application_id) is not None:
+        raise HTTPException(409, "Record an application receipt in the Application Workspace to mark it applied")
     return _transition_route(application_id, "APPLIED", body, db)
 
 

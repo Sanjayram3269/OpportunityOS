@@ -5,6 +5,7 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     Integer,
+    JSON,
     String,
     Text,
     func,
@@ -47,6 +48,7 @@ class Message(Base):
 
     subject: Mapped[str | None] = mapped_column(String(500))
     body: Mapped[str] = mapped_column(Text, nullable=False)
+    review_packet: Mapped[dict | None] = mapped_column(JSON)
 
     status: Mapped[str] = mapped_column(
         String(30),

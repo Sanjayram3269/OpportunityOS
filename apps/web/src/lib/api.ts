@@ -32,7 +32,7 @@ class ApiError extends Error {
   }
 }
 
-async function request<T>(
+export async function request<T>(
   path: string,
   options: RequestInit = {},
 ): Promise<T> {
@@ -50,7 +50,7 @@ async function request<T>(
     let detail = `HTTP ${res.status}`;
     try {
       const body = await res.json();
-      detail = body.detail || detail;
+      detail = typeof body.detail === "string" ? body.detail : Array.isArray(body.detail) ? body.detail.map((item: {msg: string}) => item.msg).join("; ") : detail;
     } catch {
       // ignore
     }
@@ -74,7 +74,7 @@ async function request<T>(
   return res.json() as Promise<T>;
 }
 
-function qs(params: Record<string, string | number | boolean | null | undefined>): string {
+export function qs(params: Record<string, string | number | boolean | null | undefined>): string {
   const entries = Object.entries(params).filter(
     ([, v]) => v !== null && v !== undefined && v !== "",
   );
@@ -503,6 +503,8 @@ type UnreadCountResponse = import("./types").UnreadCountResponse;
 type SyncResponse = import("./types").SyncResponse;
 
 export const notifications = {
+  dismiss: (id: number) => request(`/notifications/${id}/dismiss`, {method: "POST"}),
+  snooze: (id: number) => request(`/notifications/${id}/snooze?hours=24`, {method: "POST"}),
   list: (params?: {
     unread_only?: boolean;
     notification_type?: string;

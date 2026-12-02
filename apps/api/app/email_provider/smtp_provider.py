@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import logging
 import smtplib
+import ssl
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from typing import Any
@@ -98,14 +99,14 @@ class SMTPEmailProvider(EmailProvider):
             # Connect and send
             with smtplib.SMTP(self._host, self._port, timeout=self._timeout) as server:
                 if self._use_tls:
-                    server.starttls()
+                    server.starttls(context=ssl.create_default_context())
 
                 if self._username and self._password:
                     server.login(self._username, self._password)
 
                 server.sendmail(sender, [to_address], msg.as_string())
 
-            logger.info("Email sent to %s via %s", to_address, self.provider_name)
+            logger.info("Email accepted via SMTP")
 
             # Generate a message ID (SMTP doesn't always return one)
             import uuid
@@ -116,18 +117,18 @@ class SMTPEmailProvider(EmailProvider):
                 message_id=local_id,
             )
 
-        except smtplib.SMTPAuthenticationError as exc:
-            error_msg = f"SMTP authentication failed: {exc}"
+        except smtplib.SMTPAuthenticationError:
+            error_msg = "SMTP authentication failed"
             logger.error(error_msg)
             return DeliveryResult.fail(self.provider_name, error_msg)
 
-        except smtplib.SMTPRecipientsRefused as exc:
-            error_msg = f"Recipient refused: {exc}"
+        except smtplib.SMTPRecipientsRefused:
+            error_msg = "Recipient refused"
             logger.error(error_msg)
             return DeliveryResult.fail(self.provider_name, error_msg)
 
-        except smtplib.SMTPException as exc:
-            error_msg = f"SMTP error: {exc}"
+        except smtplib.SMTPException:
+            error_msg = "SMTP protocol error"
             logger.error(error_msg)
             return DeliveryResult.fail(self.provider_name, error_msg)
 
@@ -137,9 +138,6 @@ class SMTPEmailProvider(EmailProvider):
                 error_msg = f"SMTP connection timed out ({self._timeout}s)"
                 logger.error(error_msg)
                 return DeliveryResult.fail(self.provider_name, error_msg)
-            error_msg = f"Unexpected error: {type(exc).__name__}: {exc}"
-            logger.error(error_msg)
-            return DeliveryResult.fail(self.provider_name, error_msg)
-            error_msg = f"Unexpected error: {type(exc).__name__}: {exc}"
+            error_msg = f"SMTP connection error: {type(exc).__name__}"
             logger.error(error_msg)
             return DeliveryResult.fail(self.provider_name, error_msg)

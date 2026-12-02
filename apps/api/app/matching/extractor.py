@@ -102,6 +102,9 @@ def extract_profile_features(
         experiences: Optional list of Experience ORM objects (profile.experiences if loaded).
     """
     features = ProfileFeatures()
+    from app.services.profile_identity import is_legacy_demo
+    if is_legacy_demo(profile):
+        return features
 
     # ── Skills from the skills table ───────────────────────────────
     if skills:

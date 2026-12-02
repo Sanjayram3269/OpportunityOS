@@ -1,0 +1,8 @@
+# Phase 5 Security Review
+
+- FastAPI bearer authentication and the Next.js cookie session protect the single-owner workspace. The browser proxy validates origins and restricts paths, methods and request size. SMTP settings stay on the API server.
+- Automatic fetches require exact configured employer hosts over HTTPS. The fetch layer uses bounded request sizes, no redirects, rate budgets and a source lease. Owner-entered references remain provenance links. The application does not fetch arbitrary contact-profile URLs. DNS checks query only the domain of a reviewed business address.
+- Exact review binds recipient, channel, subject, body and evidence. Any material change requires renewed review. Manual handoff and manually recorded send status are separate. Suppression, duplicate identity and cooldown checks run under a PostgreSQL transaction lock before delivery. The legacy endpoint directs real SMTP delivery into exact review.
+- SMTP validates the server certificate, suppresses raw SMTP errors in application results and commits an attempt before contact with the provider. Uncertain outcomes cannot auto-retry. The owner can document the observed provider result.
+- The CRM collects only relevant public professional data and source evidence. The owner can correct or archive a record and use do-not-contact. Retain suppression while outreach remains active. The existing lead deletion operation cascades to associated messages, interaction records and reminders, so archival is appropriate when suppression must remain.
+- Research content and notes are rendered as text. Provider-authenticated pages, guessed emails, browser-driven submission, automated LinkedIn activity and bulk sends are outside the delivery workflow.

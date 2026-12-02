@@ -47,6 +47,47 @@ function rule(method: string, pattern: string): Rule {
 }
 
 const ALLOWLIST: Rule[] = [
+  rule("GET", "/relationships"), rule("GET", "/relationships/evidence"),
+  rule("GET", "/relationships/watch"),
+  rule("GET", `/relationships/campaigns/${ID}`),
+  rule("GET", `/relationships/companies/${ID}`),
+  ...["research", "refresh", "contacts", "discover", "discover-official"].map(action => rule("POST", `/relationships/companies/${ID}/${action}`)),
+  rule("GET", `/relationships/contacts/${ID}`),
+  ...["details", "relationship"].map(action => rule("PUT", `/relationships/contacts/${ID}/${action}`)),
+  ...["verify", "associate", "drafts", "responses", "followups", "mx"].map(action => rule("POST", `/relationships/contacts/${ID}/${action}`)),
+  rule("GET", `/relationships/opportunities/${ID}/contacts`),
+  rule("GET", `/relationships/messages/${ID}`), rule("PUT", `/relationships/messages/${ID}`),
+  ...["submit", "approve", "ready", "reject"].map(action => rule("POST", `/relationships/messages/${ID}/decision/${action}`)),
+  ...["delivery", "manual-sent", "adopt", "reconcile"].map(action => rule("POST", `/relationships/messages/${ID}/${action}`)),
+  rule("GET", "/resumes"), rule("POST", "/resumes/upload"),
+  rule("GET", "/resumes/github/repositories"), rule("POST", "/resumes/github/inspect"),
+  rule("GET", `/resumes/documents/${ID}`), rule("DELETE", `/resumes/documents/${ID}`),
+  rule("GET", `/resumes/documents/${ID}/original`), rule("GET", `/resumes/documents/${ID}/audit`),
+  rule("PUT", `/resumes/documents/${ID}/retention`), rule("PUT", `/resumes/documents/${ID}/analysis`),
+  rule("PUT", `/resumes/documents/${ID}/ai-consent`), rule("POST", `/resumes/documents/${ID}/reconcile`),
+  rule("POST", `/resumes/documents/${ID}/evidence`), rule("POST", `/resumes/documents/${ID}/profile-evidence`),
+  rule("POST", `/resumes/documents/${ID}/link-evidence`),
+  rule("GET", `/resumes/documents/${ID}/match/${ID}`), rule("POST", `/resumes/documents/${ID}/versions`),
+  rule("PATCH", `/resumes/claims/${ID}`), rule("POST", `/resumes/questions/${ID}`),
+  rule("GET", `/resumes/versions/${ID}`), rule("PATCH", `/resumes/versions/${ID}`),
+  ...["approve","restore","export","preview","attach","ai-suggest"].map(action=>rule("POST", `/resumes/versions/${ID}/${action}`)),
+  rule("GET", `/resumes/versions/${ID}/compare/${ID}`), rule("GET", `/resumes/exports/${ID}`),
+  rule("GET", "/sources"), rule("GET", "/sources/history"),
+  rule("PATCH", `/sources/${NAME}`), rule("POST", `/sources/${NAME}/check`),
+  rule("GET", "/watchlist"), rule("POST", "/watchlist"), rule("PUT", `/watchlist/${ID}`), rule("POST", `/watchlist/${ID}/check`),
+  rule("GET", "/imports"), rule("GET", "/imports/template"), rule("POST", "/imports/preview"),
+  rule("GET", `/imports/${ID}`), rule("PUT", `/imports/${ID}`), rule("POST", `/imports/${ID}/confirm`),
+  rule("GET", `/source-references/${ID}`), rule("GET", "/duplicate-review"), rule("POST", `/duplicate-review/${ID}`),
+  rule("GET", "/preferences"),
+  rule("PUT", "/preferences"),
+  rule("GET", "/departments"),
+  rule("GET", "/internships"),
+  rule("GET", "/internships/dashboard"),
+  rule("GET", `/internships/${ID}`),
+  rule("PATCH", `/internships/${ID}`),
+  rule("POST", "/internships/import-url"),
+  rule("POST", "/internships/import-csv"),
+  rule("POST", `/internships/${ID}/reverify`),
   // Profiles
   rule("GET", "/profiles"),
   rule("POST", "/profiles"),
@@ -137,6 +178,12 @@ const ALLOWLIST: Rule[] = [
   rule("GET", `/campaigns/${ID}/action-summary`),
 
   // Applications
+  rule("GET", "/application-workspace"),
+  rule("POST", `/application-workspace/prepare/${ID}`),
+  rule("GET", `/application-workspace/${ID}`),
+  rule("PUT", `/application-workspace/${ID}`),
+  ...["form", "generate", "review", "approve", "handoff", "receipt", "reminders"].map(action => rule("POST", `/application-workspace/${ID}/${action}`)),
+  rule("GET", `/application-workspace/${ID}/letter/(pdf|docx)`),
   rule("GET", "/applications"),
   rule("POST", "/applications"),
   rule("GET", `/applications/${ID}`),
@@ -179,6 +226,8 @@ const ALLOWLIST: Rule[] = [
   rule("GET", "/notifications"),
   rule("GET", "/notifications/unread-count"),
   rule("POST", `/notifications/${ID}/read`),
+  rule("POST", `/notifications/${ID}/dismiss`),
+  rule("POST", `/notifications/${ID}/snooze`),
   rule("POST", "/notifications/read-all"),
   rule("POST", "/notifications/sync"),
 
@@ -330,7 +379,13 @@ async function forward(
   const hasBody = method !== "GET" && method !== "HEAD";
   let body: ArrayBuffer | undefined;
   if (hasBody) {
-    body = await request.arrayBuffer();
+    if (["resumes", "application-workspace", "relationships"].includes(segments[0])) {
+      const limit = segments[0] === "resumes" ? 11 * 1024 * 1024 : segments[2] === "form" ? 2304 * 1024 : 768 * 1024;
+      if (Number(request.headers.get("content-length")) > limit) return jsonResponse(413,"Request exceeds upload limit.");
+      const reader=request.body?.getReader();const chunks:Uint8Array[]=[];let size=0;
+      if(reader) { while(true) { const chunk=await reader.read();if(chunk.done)break;size+=chunk.value.byteLength;if(size>limit){await reader.cancel();return jsonResponse(413,"Request exceeds upload limit.");}chunks.push(chunk.value); } }
+      const data=new Uint8Array(size);let offset=0;for(const chunk of chunks){data.set(chunk,offset);offset+=chunk.byteLength;}body=data.buffer;
+    } else body = await request.arrayBuffer();
   }
 
   let upstream: Response;
@@ -353,6 +408,11 @@ async function forward(
   if (upstreamType) outHeaders.set("Content-Type", upstreamType);
   const disposition = upstream.headers.get("content-disposition");
   if (disposition) outHeaders.set("Content-Disposition", disposition);
+  if (segments[0] === "resumes") {
+    outHeaders.set("X-Content-Type-Options","nosniff");
+    const pages=upstream.headers.get("x-page-count");if(pages)outHeaders.set("X-Page-Count",pages);
+    if(segments.at(-1)==="original")outHeaders.set("Content-Security-Policy","sandbox; default-src 'none'");
+  }
 
   const responseBody =
     method === "HEAD" ? null : await upstream.arrayBuffer();

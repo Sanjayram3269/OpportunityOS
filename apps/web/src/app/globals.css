@@ -2,7 +2,12 @@
 
 :root {
   --background: #f8f9fb;
-  --foreground: #111827;
+  --foreground: #172b3a;
+  --surface: #ffffff;
+  --muted: #526277;
+  --accent: #11665b;
+  --border: #dce3e9;
+  color-scheme: light;
 }
 
 @theme inline {
@@ -12,12 +17,6 @@
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
 
 body {
   background: var(--background);
@@ -52,3 +51,69 @@ html {
   outline: 2px solid #3b82f6;
   outline-offset: 2px;
 }
+
+/* Semantic light surfaces stay readable even when the OS prefers dark mode. */
+@theme {
+  --color-gray-400: #64748b;
+  --color-gray-500: #526277;
+  --color-gray-600: #405167;
+  --color-gray-900: #172b3a;
+  --color-blue-600: #11665b;
+  --color-blue-700: #0c5149;
+  --color-blue-50: #edf7f4;
+  --color-blue-100: #d8ede6;
+}
+body { margin: 0; -webkit-font-smoothing: antialiased; }
+main { min-width: 0; }
+h1, h2, h3 { color: var(--foreground); letter-spacing: -.025em; }
+button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
+input, select, textarea { color: var(--foreground); max-width: 100%; background-color: white; }
+input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
+button:not(:disabled), summary { cursor: pointer; }
+button:disabled { cursor: not-allowed; }
+@media (max-width: 640px) {
+  button, input:not([type=checkbox]), select { min-height: 44px; }
+  input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: var(--accent); }
+  h1 { font-size: 1.65rem !important; }
+  main { overflow-wrap: anywhere; }
+}
+
+/* Color themes share semantic tokens; white button text remains white. */
+:root[data-theme="dark"] {
+  --background: #111c29; --foreground: #edf3f8; --surface: #1b2939; --muted: #acbacb;
+  --color-gray-50: #202f41; --color-gray-100: #27374b; --color-gray-200: #3a4b61; --color-gray-300: #52657d;
+  --color-gray-400: #a8b9cc; --color-gray-500: #b3c2d3; --color-gray-600: #c1cedd; --color-gray-700: #d3dfeb; --color-gray-900: #edf3f8;
+  --color-slate-50: #202f41; --color-slate-100: #27374b; --color-slate-200: #3a4b61; --color-slate-300: #52657d;
+  --color-slate-500: #b3c2d3; --color-slate-600: #c1cedd; --color-slate-700: #d3dfeb;
+  --color-blue-50: #183c35; --color-blue-100: #244f45; --color-blue-700: #9ae0cf;
+  --color-blue-800: #b9eadc; --color-blue-900: #d3f5eb;
+  --color-red-50: #442129; --color-red-100: #58212d; --color-red-200: #843642; --color-red-600: #ff8c98; --color-red-700: #ffa6af; --color-red-800: #ffc2c8;
+  --color-amber-50: #3f3119; --color-amber-100: #513c1b; --color-amber-200: #765d2c; --color-amber-700: #ffd285; --color-amber-800: #ffe0a4; --color-amber-900: #ffeac0;
+  --color-green-50: #18382a; --color-green-100: #204b37; --color-green-200: #356d50; --color-green-600: #79dea7; --color-green-700: #9aeabc; --color-green-800: #baf4d1;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --background: #111c29; --foreground: #edf3f8; --surface: #1b2939; --muted: #acbacb;
+  --color-gray-50: #202f41; --color-gray-100: #27374b; --color-gray-200: #3a4b61; --color-gray-300: #52657d;
+  --color-gray-400: #a8b9cc; --color-gray-500: #b3c2d3; --color-gray-600: #c1cedd; --color-gray-700: #d3dfeb; --color-gray-900: #edf3f8;
+  --color-slate-50: #202f41; --color-slate-100: #27374b; --color-slate-200: #3a4b61; --color-slate-300: #52657d;
+  --color-slate-500: #b3c2d3; --color-slate-600: #c1cedd; --color-slate-700: #d3dfeb;
+  --color-blue-50: #183c35; --color-blue-100: #244f45; --color-blue-700: #9ae0cf;
+  --color-blue-800: #b9eadc; --color-blue-900: #d3f5eb;
+  --color-red-50: #442129; --color-red-100: #58212d; --color-red-200: #843642; --color-red-600: #ff8c98; --color-red-700: #ffa6af; --color-red-800: #ffc2c8;
+  --color-amber-50: #3f3119; --color-amber-100: #513c1b; --color-amber-200: #765d2c; --color-amber-700: #ffd285; --color-amber-800: #ffe0a4; --color-amber-900: #ffeac0;
+  --color-green-50: #18382a; --color-green-100: #204b37; --color-green-200: #356d50; --color-green-600: #79dea7; --color-green-700: #9aeabc; --color-green-800: #baf4d1;
+  color-scheme: dark;
+} }
+.bg-white, .bg-white\/95 { background-color: var(--surface); }
+input, select, textarea { background-color: var(--surface); }
+.table-row-hover:hover { background-color: var(--color-gray-50); }
+.hover\:bg-blue-700:hover { background-color: #0c5149; }
+
+/* Accent text and filled buttons use separate contrast-safe surfaces. */
+.text-blue-600 { color: var(--color-blue-700); }
+.bg-green-600 { background-color: #15803d; }
+.hover\:bg-green-700:hover { background-color: #166534; }
+.bg-red-600 { background-color: #b91c1c; }
+.hover\:bg-red-700:hover { background-color: #991b1b; }
+.text-gray-800 { color: var(--foreground); }

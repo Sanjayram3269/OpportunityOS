@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import { useApi } from "@/lib/hooks";
 import { notifications } from "@/lib/api";
 import type { NotificationItem } from "@/lib/types";
@@ -23,6 +23,14 @@ const SEVERITY_CONFIG: Record<string, { icon: string; color: string; bgColor: st
 };
 
 const TYPE_LABELS: Record<string, string> = {
+  SAVED_SEARCH_MATCH: "Saved search match",
+  COMPENSATION_UPDATED: "Compensation updated",
+  OPPORTUNITY_UPDATED: "Opportunity updated",
+  DISCOVERY_SOURCE_FAILURE: "Source failure",
+  DISCOVERY_COMPLETED: "Discovery completed",
+  PAID_INTERNSHIP_MATCH: "Paid internship match",
+  JANUARY_INTERNSHIP: "January 2027 internship",
+  ELIGIBILITY_VERIFICATION: "Verify eligibility",
   OVERDUE_ACTION: "Overdue Action",
   FOLLOW_UP_DUE: "Follow-up Due",
   DEADLINE_APPROACHING: "Deadline Approaching",
@@ -33,6 +41,8 @@ const TYPE_LABELS: Record<string, string> = {
 };
 
 const SOURCE_ROUTES: Record<string, string> = {
+  discovery_source: "/discover",
+  discovery_run: "/automation",
   action: "/actions",
   followup: "/follow-ups",
   opportunity: "/opportunities",
@@ -41,6 +51,7 @@ const SOURCE_ROUTES: Record<string, string> = {
 };
 
 function getSourceRoute(sourceType: string): string {
+  if (sourceType === "resume_document") return "/resumes?view=questions";
   return SOURCE_ROUTES[sourceType] || "/actions";
 }
 
@@ -60,32 +71,36 @@ function formatDate(iso: string): string {
 }
 
 export function NotificationsPage() {
+  const [type, setType] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [actionError, setActionError] = useState("");
   const { data: unreadData, loading: unreadLoading, refetch: refetchUnread } = useApi(
     () => notifications.unreadCount(),
     [],
   );
 
   const { data, loading, error, refetch } = useApi(
-    () => notifications.list({ limit: 100 }),
-    [],
+    () => notifications.list({ limit: 100, notification_type: type || undefined }),
+    [type],
   );
 
+  const runAction = async (action: () => Promise<unknown>) => {
+    setBusy(true); setActionError("");
+    try {await action(); refetch(); refetchUnread();}
+    catch(e) {setActionError(e instanceof Error ? e.message : "Unable to update notifications");}
+    finally {setBusy(false);}
+  };
+
   const handleSync = async () => {
-    await notifications.sync();
-    refetch();
-    refetchUnread();
+    await runAction(() => notifications.sync());
   };
 
   const handleMarkRead = async (id: number) => {
-    await notifications.markRead(id);
-    refetch();
-    refetchUnread();
+    await runAction(() => notifications.markRead(id));
   };
 
   const handleMarkAllRead = async () => {
-    await notifications.markAllRead();
-    refetch();
-    refetchUnread();
+    await runAction(() => notifications.markAllRead());
   };
 
   if (loading || unreadLoading) return <Spinner />;
@@ -110,15 +125,17 @@ export function NotificationsPage() {
         </div>
         <div className="flex items-center gap-2">
           {unreadCount > 0 && (
-            <Button variant="secondary" size="sm" onClick={handleMarkAllRead}>
+            <Button variant="secondary" size="sm" disabled={busy} onClick={handleMarkAllRead}>
               Mark all read
             </Button>
           )}
-          <Button size="sm" onClick={handleSync}>
+          <Button size="sm" loading={busy} onClick={handleSync}>
             🔄 Sync
           </Button>
         </div>
       </div>
+      <label className="block text-sm">Notification type<select className="ml-3 rounded border border-gray-300 px-3 py-2" value={type} onChange={e => setType(e.target.value)}><option value="">All types</option>{Object.entries(TYPE_LABELS).map(([key,label]) => <option key={key} value={key}>{label}</option>)}</select></label>
+      {actionError && <p role="alert" className="text-sm text-red-700">{actionError}</p>}
 
       {/* Unread badge summary */}
       {unreadCount > 0 && (
@@ -160,6 +177,9 @@ export function NotificationsPage() {
                 key={n.id}
                 notification={n}
                 onMarkRead={handleMarkRead}
+                onDismiss={id => runAction(() => notifications.dismiss(id))}
+                onSnooze={id => runAction(() => notifications.snooze(id))}
+                busy={busy}
               />
             ))}
           </div>
@@ -176,6 +196,9 @@ export function NotificationsPage() {
                 key={n.id}
                 notification={n}
                 onMarkRead={handleMarkRead}
+                onDismiss={id => runAction(() => notifications.dismiss(id))}
+                onSnooze={id => runAction(() => notifications.snooze(id))}
+                busy={busy}
                 read
               />
             ))}
@@ -189,33 +212,41 @@ export function NotificationsPage() {
 function NotificationCard({
   notification,
   onMarkRead,
+  onDismiss,
+  onSnooze,
+  busy,
   read = false,
 }: {
   notification: NotificationItem;
   onMarkRead: (id: number) => void;
+  onDismiss: (id: number) => void;
+  onSnooze: (id: number) => void;
+  busy: boolean;
   read?: boolean;
 }) {
   const config = SEVERITY_CONFIG[notification.severity] || SEVERITY_CONFIG.MEDIUM;
   const typeLabel = TYPE_LABELS[notification.notification_type] || notification.notification_type;
-  const route = getSourceRoute(notification.source_type);
+  const relationshipRoutes: Record<string, string> = { relationship: "contact", relationship_message: "message", company_research: "company" };
+  const relationshipParam = relationshipRoutes[notification.source_type];
+  const route = relationshipParam ? `/relationships?${relationshipParam}=${notification.source_id}` : notification.source_type === "application" ? "/applications/" + notification.source_id : notification.source_type === "opportunity" && ["PAID_INTERNSHIP_MATCH", "JANUARY_INTERNSHIP", "ELIGIBILITY_VERIFICATION", "SAVED_SEARCH_MATCH", "COMPENSATION_UPDATED", "OPPORTUNITY_UPDATED"].includes(notification.notification_type) ? `/internships/${notification.source_id}` : getSourceRoute(notification.source_type);
 
   return (
     <Card className={`${read ? "opacity-70" : config.bgColor} transition-opacity`}>
       <div className="p-4 flex items-start gap-3">
         <span className="text-xl shrink-0">{config.icon}</span>
         <div className="flex-1 min-w-0">
-          <div className="flex items-start justify-between gap-2">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
             <div className="min-w-0">
               <h3 className={`text-sm font-semibold ${config.color}`}>
                 {notification.title}
               </h3>
               {notification.message && (
-                <p className="text-xs text-gray-500 mt-0.5 line-clamp-2">
+                <p className="text-xs text-gray-500 mt-0.5 break-words">
                   {notification.message}
                 </p>
               )}
             </div>
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
               <Badge className="bg-gray-100 text-gray-600">
                 {typeLabel}
               </Badge>
@@ -224,21 +255,24 @@ function NotificationCard({
               </span>
             </div>
           </div>
-          <div className="flex items-center gap-3 mt-2">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2">
             <a
               href={route}
-              className="text-xs text-blue-600 hover:text-blue-800 underline"
+              className="text-xs text-blue-600 hover:text-blue-800 underline inline-flex items-center min-h-11 whitespace-nowrap"
             >
               View details →
             </a>
             {!read && (
               <button
                 onClick={() => onMarkRead(notification.id)}
-                className="text-xs text-gray-400 hover:text-gray-600"
+                disabled={busy}
+                className="text-xs text-gray-400 hover:text-gray-600 whitespace-nowrap"
               >
                 Mark read
               </button>
             )}
+            <button disabled={busy} onClick={() => onSnooze(notification.id)} className="text-xs text-gray-500 whitespace-nowrap">Snooze 24 hours</button>
+            <button disabled={busy} onClick={() => onDismiss(notification.id)} className="text-xs text-gray-500 whitespace-nowrap">Dismiss</button>
           </div>
         </div>
       </div>

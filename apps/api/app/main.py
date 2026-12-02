@@ -19,6 +19,9 @@ from app.core.config import get_settings
 def _configure_logging() -> None:
     """Configure structured logging for production use."""
     settings = get_settings()
+    # Windows redirected streams may use cp1252; keep Unicode log messages usable.
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(errors="backslashreplace")
     log_level = getattr(logging, settings.log_level.upper(), logging.INFO)
 
     # Production format: timestamp level module message
@@ -218,8 +221,10 @@ from app.api.routes.planning_enhanced import router as planning_enhanced_router
 from app.api.routes.analytics import router as analytics_router
 from app.api.routes.dashboard import router as dashboard_router
 from app.api.routes.profiles import router as profiles_router
+from app.api.routes.internships import router as internships_router
 
 app.include_router(profiles_router, dependencies=AUTH)
+app.include_router(internships_router, dependencies=AUTH)
 app.include_router(companies_router, dependencies=AUTH)
 app.include_router(leads_router, dependencies=AUTH)
 app.include_router(planning_router, dependencies=AUTH)  # Before opportunities to avoid /opportunities/planning vs /{id} conflict
@@ -238,3 +243,17 @@ app.include_router(planning_enhanced_router, dependencies=AUTH)
 app.include_router(analytics_router, dependencies=AUTH)
 app.include_router(dashboard_router, dependencies=AUTH)
 app.include_router(notifications_router, dependencies=AUTH)
+
+from app.api.routes.source_workspace import router as source_workspace_router
+app.include_router(source_workspace_router, dependencies=AUTH)
+from app.api.routes.resumes import router as resumes_router
+app.include_router(resumes_router, dependencies=AUTH)
+from app.resume.middleware import ResumeUploadLimit
+app.add_middleware(ResumeUploadLimit)
+
+from app.api.routes.application_workspace import router as application_workspace_router
+app.include_router(application_workspace_router, dependencies=AUTH)
+
+from app.api.routes.relationships import router as relationships_router
+
+app.include_router(relationships_router, dependencies=AUTH)

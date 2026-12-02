@@ -178,7 +178,7 @@ export function ActionCenterPage() {
             onClick={() => setFilter(f)}
             className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
               filter === f
-                ? "bg-gray-900 text-white"
+                ? "bg-blue-600 text-white"
                 : "bg-gray-100 text-gray-600 hover:bg-gray-200"
             }`}
           >
@@ -192,7 +192,7 @@ export function ActionCenterPage() {
             onClick={() => setPriorityFilter(p)}
             className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
               priorityFilter === p
-                ? "bg-gray-900 text-white"
+                ? "bg-blue-600 text-white"
                 : "bg-gray-100 text-gray-600 hover:bg-gray-200"
             }`}
           >
@@ -222,7 +222,7 @@ export function ActionCenterPage() {
             return (
               <div
                 key={action.id}
-                className={`flex items-center gap-4 p-4 rounded-lg border ${pConfig.color} transition-opacity ${
+                className={`flex flex-wrap sm:flex-nowrap items-start gap-4 p-4 rounded-lg border ${pConfig.color} transition-opacity ${
                   action.status === "COMPLETED" || action.status === "DISMISSED"
                     ? "opacity-50"
                     : ""
@@ -236,19 +236,21 @@ export function ActionCenterPage() {
                     >
                       {typeLabel}
                     </span>
-                    <span className="font-medium text-sm text-gray-900 truncate">
+                    <span className="font-medium text-sm text-gray-900 break-words">
                       {action.title}
                     </span>
                   </div>
                   {action.description && (
-                    <div className="text-xs text-gray-600 mt-0.5 truncate">
+                    <div className="text-xs text-gray-600 mt-0.5 break-words">
                       {action.description}
                     </div>
                   )}
-                  <div className="flex items-center gap-3 mt-1 text-xs text-gray-500">
-                    <span>{action.entity_type}: {action.entity_id}</span>
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 text-xs text-gray-500">
+                    <span>{action.entity_type}: {action.entity_id}</span>{action.entity_type === "application" && <a className="underline text-blue-700" href={"/applications/" + action.entity_id}>Open application workspace</a>}
+                    {action.entity_type === "resume_document" && <a className="underline text-blue-700" href={`/resumes?document=${action.entity_id}&view=questions`}>Review resume questions</a>}
+                    {action.entity_type === "relationship_message" && <a className="underline text-blue-700" href={`/relationships?message=${action.entity_id}`}>Review outreach message</a>}
                     {action.due_at && <span>Due: {new Date(action.due_at).toLocaleDateString()}</span>}
-                    <span className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${
+                    <span className={`px-1.5 py-0.5 rounded text-[10px] font-medium whitespace-nowrap ${
                       action.status === "OPEN" ? "bg-white/50 text-gray-700" :
                       action.status === "IN_PROGRESS" ? "bg-blue-50 text-blue-700" :
                       action.status === "COMPLETED" ? "bg-green-50 text-green-700" :
@@ -259,7 +261,7 @@ export function ActionCenterPage() {
                   </div>
                 </div>
                 {action.status === "OPEN" && (
-                  <div className="flex gap-1.5 flex-shrink-0">
+                  <div className="flex w-full sm:w-auto flex-wrap gap-2 pl-9 sm:pl-0 flex-shrink-0">
                     <button
                       onClick={() => handleComplete(action.id)}
                       className="px-3 py-1 bg-green-600 text-white rounded text-xs font-medium hover:bg-green-700"

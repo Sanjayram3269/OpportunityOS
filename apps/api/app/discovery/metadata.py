@@ -150,13 +150,20 @@ JOBSTEP_METADATA = SourceMetadata(
     supports_deadline=False,
     supports_salary=False,
     rate_limit_note="Requires authorized integration",
-    source_url="https://www.jobstep.ai",
+    source_url="https://www.jobstep.io/en",
     adapter_available=False,
 )
 
 # ── Registry ────────────────────────────────────────────────────────────────
 
 _METADATA_REGISTRY: dict[str, SourceMetadata] = {
+    "lever": SourceMetadata(name="lever",display_name="Lever company boards",source_type="api",supported_types=["INTERNSHIP","CONTRACT"],source_url="https://github.com/lever/postings-api",description="Documented public postings API for companies on your watchlist."),
+    "ashby": SourceMetadata(name="ashby",display_name="Ashby company boards",source_type="api",supported_types=["INTERNSHIP","CONTRACT"],source_url="https://developers.ashbyhq.com/docs/public-job-posting-api",description="Public published job boards with optional structured compensation."),
+    "smartrecruiters": SourceMetadata(name="smartrecruiters",display_name="SmartRecruiters",source_type="api",supported_types=["INTERNSHIP","CONTRACT"],source_url="https://developers.smartrecruiters.com/docs/posting-api",description="Documented company Posting API with bounded pagination."),
+    "workable": SourceMetadata(name="workable",display_name="Workable",source_type="api",requires_auth=True,enabled=False,supported_types=["INTERNSHIP","CONTRACT"],source_url="https://workable.readme.io/reference/jobs",description="Employer account API. Requires an authorized account token configured server-side."),
+    "public_feed": SourceMetadata(name="public_feed",display_name="We Work Remotely RSS",source_type="rss",supported_types=["INTERNSHIP","CONTRACT","FREELANCE"],source_url="https://weworkremotely.com/remote-job-rss-feed",description="Public RSS; limited internship coverage. Contracts remain in the freelance pipeline."),
+    "official_pages": SourceMetadata(name="official_pages", display_name="Official career pages", source_type="career_portal", description="Configured public internship pages from Amazon, Stripe and Alehar. Parses JobPosting data or the visible role heading; missing details remain unknown.", supported_types=["INTERNSHIP", "RESEARCH_INTERNSHIP"], source_url="https://www.amazon.jobs", rate_limit_note="Small configured URL list. Use infrequent refreshes."),
+    "greenhouse": SourceMetadata(name="greenhouse", display_name="Official company boards (Greenhouse)", source_type="api", description="Public company-published internship listings; configurable company board tokens. Applicant eligibility is checked independently of company headquarters.", supported_types=["INTERNSHIP", "RESEARCH_INTERNSHIP"], source_url="https://docs.greenhouse.io/job-board", rate_limit_note="Manual or scheduled refresh; avoid frequent polling."),
     "remotive": REMOTIVE_METADATA,
     "arbeitnow": ARBEITNOW_METADATA,
     "himalayas": HIMALAYAS_METADATA,

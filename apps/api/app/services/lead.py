@@ -4,10 +4,12 @@ from sqlalchemy.orm import Session
 
 from app.models.lead import Lead
 from app.schemas.lead import LeadCreate, LeadUpdate
+from app.services.recruiter_intelligence import relationship_lock
 
 
 def create_lead(db: Session, payload: LeadCreate) -> Lead:
     data = payload.model_dump()
+    relationship_lock(db)
 
     if data.get("linkedin_url") is not None:
         data["linkedin_url"] = str(data["linkedin_url"])
@@ -44,6 +46,9 @@ def update_lead(
     payload: LeadUpdate,
 ) -> Lead:
     updates = payload.model_dump(exclude_unset=True)
+    if {"status", "email", "linkedin_url", "name", "title", "company_id"} & updates.keys():
+        relationship_lock(db)
+        db.refresh(lead, with_for_update=True)
 
     if updates.get("linkedin_url") is not None:
         updates["linkedin_url"] = str(updates["linkedin_url"])
@@ -65,6 +70,7 @@ def update_lead(
 
 
 def delete_lead(db: Session, lead: Lead) -> None:
+    relationship_lock(db)
     db.delete(lead)
 
     try:

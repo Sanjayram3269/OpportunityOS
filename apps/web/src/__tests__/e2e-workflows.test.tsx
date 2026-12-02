@@ -141,6 +141,12 @@ function installMockBackend(): MockBackend {
       backend.profiles.push(created);
       return ok(created);
     }
+    if (method === "PATCH" && apiPath.startsWith("/profiles/")) {
+      const profile = backend.profiles.find(p => String(p.id) === apiPath.split("/").at(-1));
+      if (!profile) return fail(404, "Profile not found.");
+      Object.assign(profile, JSON.parse(String(init?.body)));
+      return ok(profile);
+    }
     if (method === "GET" && apiPath === "/opportunities/planning") {
       return ok({ total: SYNTHETIC_OPPORTUNITIES.length, opportunities: SYNTHETIC_OPPORTUNITIES });
     }
@@ -165,6 +171,18 @@ afterEach(() => {
 // ── 1. First-profile creation, reload, duplicate prevention ───────────────
 
 describe("First-profile creation workflow", () => {
+  it("saves and restores several preferred job types", async () => {
+    backend.profiles = [syntheticProfile({ id: 1 })];
+    render(<ProfilePage />);
+    fireEvent.click(await screen.findByRole("button", { name: "Edit Profile" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Full-time" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Internship" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Edit Profile" }));
+    expect(backend.profiles[0].preferred_role_types).toBe("FULL_TIME, INTERNSHIP");
+    expect(screen.getByRole("checkbox", { name: "Full-time" })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "Internship" })).toBeChecked();
+  });
   it("shows the one-time create form when no profile exists", async () => {
     render(<ProfilePage />);
     // Step 1: the prompt (render alone never creates anything).

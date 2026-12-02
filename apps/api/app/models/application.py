@@ -41,6 +41,9 @@ class Application(Base):
     )
 
     application_url: Mapped[str | None] = mapped_column(String(1000))
+    resume_version_id: Mapped[int | None] = mapped_column(
+        ForeignKey("resume_versions.id", ondelete="SET NULL"), index=True
+    )
     notes: Mapped[str | None] = mapped_column(Text)
     rejection_reason: Mapped[str | None] = mapped_column(Text)
 

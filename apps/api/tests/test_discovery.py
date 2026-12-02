@@ -418,7 +418,7 @@ class TestIngestion:
         result = ingest(db, normalize_all([raw1, raw2]))
         assert result.raw_count == 2
         assert result.ingested == 1
-        assert result.duplicates_skipped == 0  # removed by batch dedup, not DB
+        assert result.duplicates_skipped == 1  # batch duplicates are included in run totals
 
     def test_evidence_recorded(self, db):
         from app.services.discovery import ingest

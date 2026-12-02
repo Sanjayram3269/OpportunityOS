@@ -36,6 +36,15 @@ def match_opportunity(
       2. Runs the deterministic scorer
       3. Returns an explainable MatchResult
     """
+    if opportunity.type in {"INTERNSHIP", "RESEARCH_INTERNSHIP"} and profile.internship_preferences:
+        from app.schemas.preferences import Preferences
+        from app.services.internship_intelligence import evaluate
+        company = db.get(Company, opportunity.company_id)
+        evaluation = evaluate(opportunity, Preferences.model_validate(profile.internship_preferences), company.name if company else "", company_industry=company.industry if company else None)
+        return MatchResult(score=evaluation["score"], matched_skills=evaluation["matched_skills"],
+                           missing_skills=evaluation["missing_requirements"],
+                           concerns=evaluation["exclusions"] + evaluation["concerns"],
+                           explanation=evaluation["explanation"])
     # Load related collections
     skills = db.query(Skill).filter(Skill.profile_id == profile.id).all()
     projects = db.query(Project).filter(Project.profile_id == profile.id).all()

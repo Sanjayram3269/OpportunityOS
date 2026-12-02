@@ -139,6 +139,9 @@ def _run_discovery(
     else:
         sources = _parse_sources(settings.automation_sources)
 
+    if "all_enabled" in sources:
+        from app.services.source_control import overview
+        sources=[s["key"] for s in overview(db) if s["enabled"] and s["state"]!="AUTHENTICATION_REQUIRED"]
     run.sources_attempted = len(sources)
 
     for source_name in sources:
@@ -148,9 +151,13 @@ def _run_discovery(
             # In dry-run mode, we still fetch and normalize
             # but we check the existing dedup rather than persisting
             if run.dry_run:
-                source_result = _dry_run_source(db, source_name, settings)
+                from app.services.source_control import scheduled_checks
+                with scheduled_checks(run.trigger==RunTrigger.SCHEDULER):
+                    source_result = _dry_run_source(db, source_name, settings)
             else:
-                ingestion = run_source(db, source_name)
+                from app.services.source_control import scheduled_checks
+                with scheduled_checks(run.trigger==RunTrigger.SCHEDULER):
+                    ingestion = run_source(db, source_name)
                 # Convert IngestionResult to SourceResult
                 source_result = SourceResult(
                     source_name=ingestion.source_name,
@@ -193,7 +200,7 @@ def _dry_run_source(
     source_name: str,
     settings: object,
 ) -> SourceResult:
-    """Run a source adapter in dry-run mode (no DB mutations).
+    """Run a source adapter without saving opportunities; persist HTTP budgets.
 
     Fetches, normalizes, deduplicates — but doesn't persist.
     Counts would-be creations vs. duplicates.
@@ -201,19 +208,13 @@ def _dry_run_source(
     from app.discovery.deduplicator import deduplicate
     from app.discovery.models import IngestionResult
     from app.discovery.normalizer import normalize_all
-    from app.discovery.registry import create_adapter
 
     try:
-        adapter = create_adapter(source_name)
-    except ValueError as exc:
-        return SourceResult(
-            source_name=source_name,
-            success=False,
-            errors=[str(exc)],
-        )
-
-    try:
-        raw_items = adapter.discover()
+        from app.discovery.control import controlled
+        from app.services.source_control import adapter_for
+        with controlled(db,source_name):
+            adapter=adapter_for(db,source_name)
+            raw_items = adapter.discover()
     except Exception as exc:
         return SourceResult(
             source_name=source_name,

@@ -1,5 +1,5 @@
 from datetime import datetime
-from sqlalchemy import DateTime, String, Text, func, Index
+from sqlalchemy import DateTime, String, Text, func, JSON
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base
@@ -9,6 +9,7 @@ class Profile(Base):
     __tablename__ = "profiles"
 
     id: Mapped[int] = mapped_column(primary_key=True)
+    internship_preferences: Mapped[dict | None] = mapped_column(JSON)
 
     name: Mapped[str] = mapped_column(String(120), nullable=False)
     email: Mapped[str] = mapped_column(String(320), nullable=False, unique=True)
@@ -70,7 +71,4 @@ class Profile(Base):
         nullable=False,
     )
 
-    # Index on email for fast lookup (already unique)
-    __table_args__ = (
-        Index("ix_profiles_email", "email", unique=True),
-    )
+    # The email UNIQUE constraint already provides an indexed lookup.

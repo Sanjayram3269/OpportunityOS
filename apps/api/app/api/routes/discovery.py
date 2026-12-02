@@ -64,6 +64,7 @@ class DiscoveryHealthResponse(BaseModel):
     active_sources: list[str]
     auth_required_sources: list[str]
     total_sources: int
+    source_results: dict[str, dict] = {}
 
 
 class EnrichedSkillInfo(BaseModel):
@@ -131,6 +132,8 @@ def run_discovery(
     raw_items: list[RawOpportunity],
     db: Session = Depends(get_db),
 ) -> IngestionResult:
+    # Owner-supplied payloads are useful imports but are not a verified company fetch.
+    raw_items = [item.model_copy(update={"source_name": "manual", "metadata": {**item.metadata, "official_source": False}}) for item in raw_items]
     normalized = normalize_all(raw_items)
     return ingest(db, normalized)
 
@@ -200,13 +203,21 @@ def get_source_metadata_endpoint(source_name: str) -> SourceMetadataResponse:
     summary="Discovery system health",
     description="Returns the health status of the discovery system and source adapters.",
 )
-def discovery_health() -> DiscoveryHealthResponse:
+def discovery_health(db: Session = Depends(get_db)) -> DiscoveryHealthResponse:
     all_names = list_source_names()
     active = list_active_source_names()
     auth_required = [n for n in all_names if is_auth_required(n)]
 
-    if active:
+    from app.models.automation_run import AutomationRun
+    from datetime import datetime, timedelta, timezone
+    results = {}
+    for name in active:
+        latest = db.query(AutomationRun).filter(AutomationRun.trigger == "DISCOVERY", AutomationRun.error_summary.contains('"source": "' + name + '"')).order_by(AutomationRun.started_at.desc()).first()
+        results[name] = {"status": latest.status if latest else "NOT_RUN", "last_run_at": latest.completed_at.isoformat() if latest and latest.completed_at else None, "created": latest.opportunities_created if latest else 0}
+    if active and all(r["status"] == "COMPLETED" and r["last_run_at"] and datetime.fromisoformat(r["last_run_at"]) >= datetime.now(timezone.utc) - timedelta(days=2) for r in results.values()):
         health_status = "healthy"
+    elif active:
+        health_status = "degraded"
     elif auth_required and not active:
         health_status = "unavailable"
     else:
@@ -217,6 +228,7 @@ def discovery_health() -> DiscoveryHealthResponse:
         active_sources=active,
         auth_required_sources=auth_required,
         total_sources=len(all_names),
+        source_results=results,
     )
 
 
@@ -255,8 +267,13 @@ def run_source_discovery(
         "classification. Does NOT persist any data."
     ),
 )
-def preview_source(source_name: str) -> EnrichedDiscoveryResponse:
-    result = discover_enriched(source_name)
+def preview_source(source_name: str, db: Session = Depends(get_db)) -> EnrichedDiscoveryResponse:
+    from app.discovery.control import controlled,SourceUnavailable
+    try:
+        with controlled(db,source_name):
+            result = discover_enriched(source_name,db)
+    except SourceUnavailable as exc:
+        result=EnrichedDiscoveryResult(source_name=source_name,raw_count=0,enriched_count=0,errors=[str(exc)])
 
     opportunities = []
     for item in result.enriched_items:

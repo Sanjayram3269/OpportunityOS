@@ -129,7 +129,8 @@ class TestRemotiveAdapterParsing:
         assert opp.description == "<p>We are looking for a lead developer...</p>"
         assert opp.metadata["category"] == "Software Development"
         assert opp.metadata["salary_text"] == "$120,000 - $150,000"
-        assert opp.deadline == datetime(2025, 6, 15, 10, 23, 26, tzinfo=timezone.utc)
+        assert opp.deadline is None
+        assert opp.metadata["published_at"] == "2025-06-15T10:23:26+00:00"
 
     def test_job_type_mapping(self):
         """All Remotive job_type values map correctly."""
@@ -180,7 +181,7 @@ class TestRemotiveAdapterParsing:
         assert opp.source_url is None
         assert opp.description is None
         assert opp.location is None
-        assert opp.metadata == {}
+        assert opp.metadata == {"published_at": "2025-06-15T10:23:26+00:00"}
 
     def test_type_inference_from_title(self):
         """When job_type is missing, title keywords are used for inference."""
@@ -226,8 +227,8 @@ class TestRemotiveAdapterParsing:
         response = _remotive_api_response([job])
         with _mock_httpx_get(response):
             result = adapter.discover()
-        assert result[0].deadline is not None
-        assert result[0].deadline.tzinfo is not None
+        assert result[0].deadline is None
+        assert datetime.fromisoformat(result[0].metadata["published_at"]).tzinfo is not None
 
     def test_malformed_datetime_ignored(self):
         adapter = RemotiveAdapter()

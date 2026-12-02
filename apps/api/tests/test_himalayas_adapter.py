@@ -154,13 +154,13 @@ class TestHimalayasAdapterParsing:
             assert result[0].opportunity_type == expected, f"{raw_type} should map to {expected}"
 
     def test_worldwide_location(self):
-        """Empty locationRestrictions results in 'Worldwide'."""
+        """Missing restrictions remain unknown, not assumed worldwide."""
         adapter = HimalayasAdapter()
         job = _sample_himalayas_job(locationRestrictions=[])
         response = _himalayas_api_response([job])
         with _mock_httpx_get(response):
             result = adapter.discover()
-        assert result[0].location == "Worldwide"
+        assert result[0].location == "Remote"
 
     def test_india_location(self):
         """India in locationRestrictions is shown."""
@@ -198,7 +198,7 @@ class TestHimalayasAdapterParsing:
         assert opp.source_url == "https://example.com/apply"
         assert opp.description is None
         assert opp.opportunity_type == "OTHER"  # no employmentType → infer from title → OTHER
-        assert opp.location == "Worldwide"
+        assert opp.location == "Remote"
         assert opp.deadline is None
         assert opp.salary_or_value is None
 

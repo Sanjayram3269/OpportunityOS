@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import React, { useState } from "react";
 import { useApi } from "@/lib/hooks";
 import { companies as companiesApi } from "@/lib/api";
@@ -92,7 +93,7 @@ export function CompaniesPage() {
                   {company.description}
                 </p>
               )}
-              <div className="mt-3 flex gap-2">
+              <div className="mt-3 flex flex-wrap gap-2"><Link href={`/relationships?company=${company.id}`} className="text-xs text-blue-600 hover:text-blue-800" onClick={event => event.stopPropagation()}>Research and contacts</Link>
                 {company.website && (
                   <a
                     href={company.website}

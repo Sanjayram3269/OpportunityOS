@@ -1,5 +1,5 @@
-import { OverviewDashboard } from "@/components/OverviewDashboard";
+import { InternshipDashboard } from "@/components/InternshipsPage";
 
 export default function Home() {
-  return <OverviewDashboard />;
+  return <InternshipDashboard />;
 }

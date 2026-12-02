@@ -5,8 +5,11 @@
 
 export interface Profile {
   id: number;
-  name: string;
-  email: string;
+  name: string | null;
+  email: string | null;
+  needs_setup?: boolean;
+  completion?: number;
+  missing_fields?: string[];
   phone: string | null;
   linkedin_url: string | null;
   github_url: string | null;
@@ -112,6 +115,7 @@ export interface DraftResponse {
   ai_model: string | null;
   personalization_score: number | null;
   personalization_points: string[];
+  relationship_managed?: boolean;
   created_at: string;
 }
 
@@ -378,6 +382,7 @@ export interface DiscoveryHealthResponse {
   active_sources: string[];
   auth_required_sources: string[];
   total_sources: number;
+  source_results?: Record<string, {status: string; last_run_at: string | null; created: number}>;
 }
 
 export interface EnrichedOpportunityInfo {

@@ -15,11 +15,13 @@ worldwide roles that are open to India candidates.
 from __future__ import annotations
 
 import logging
+import re
 from datetime import datetime, timezone
 from decimal import Decimal
 from typing import Any
 
 import httpx
+from app.discovery.control import get as controlled_get
 
 from app.discovery.adapters.base import SourceAdapter
 from app.discovery.models import RawOpportunity
@@ -83,6 +85,7 @@ class HimalayasAdapter(SourceAdapter):
         """
         data = self._fetch_jobs()
 
+        self.fetched_count = len(data)
         raw_opportunities: list[RawOpportunity] = []
         for job in data:
             parsed = self._parse_job(job)
@@ -94,6 +97,7 @@ class HimalayasAdapter(SourceAdapter):
             len(data),
             len(raw_opportunities),
         )
+        self.invalid_count = self.fetched_count - len(raw_opportunities)
         return raw_opportunities
 
     # ── Internal helpers ──────────────────────────────────────────────
@@ -109,7 +113,7 @@ class HimalayasAdapter(SourceAdapter):
             "limit": DEFAULT_LIMIT,
         }
 
-        response = httpx.get(
+        response = controlled_get(
             self._search_url,
             params=params,
             timeout=self._timeout,
@@ -169,7 +173,7 @@ class HimalayasAdapter(SourceAdapter):
             # Use first country restriction; if "India" is present, show it
             location = str(location_restrictions[0])
         else:
-            location = "Worldwide"
+            location = "Remote"  # Missing restrictions do not prove worldwide eligibility.
 
         # Salary — parse min/max into a single representative value
         salary_or_value = self._parse_salary(job)
@@ -186,6 +190,10 @@ class HimalayasAdapter(SourceAdapter):
         currency = self._extract_str(job.get("currency"))
 
         metadata: dict[str, str | int | float | bool | None] = {}
+        metadata["eligible_countries"] = ", ".join(str(c) for c in location_restrictions)
+        if job.get("minSalary") is not None and currency:
+            # Preserve the source amount; don't assume its frequency.
+            metadata["salary_text"] = f"{currency} {job['minSalary']} {job.get('salaryPeriodicity') or ''}"
         if isinstance(categories, list) and categories:
             metadata["categories"] = ", ".join(str(c) for c in categories[:10])
         if isinstance(seniority, list) and seniority:
@@ -259,7 +267,7 @@ class HimalayasAdapter(SourceAdapter):
         """Best-effort type inference from job title when employmentType is absent."""
         title_lower = title.lower()
         for keyword, opp_type in self._TITLE_TYPE_KEYWORDS:
-            if keyword in title_lower:
+            if re.search(r"\b" + re.escape(keyword) + r"\b", title_lower):
                 return opp_type
         return "OTHER"
 

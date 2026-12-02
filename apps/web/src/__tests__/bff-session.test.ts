@@ -42,8 +42,8 @@ describe("session signing and verification", () => {
 
   it("rejects a tampered expiry (extended session)", () => {
     const value = signSession(SECRET, 60);
-    const [version, , sig] = value.split(".");
-    const forged = `${version}.${Math.floor(Date.now() / 1000) + 999999}.${sig}`;
+    const [version, , id, sig] = value.split(".");
+    const forged = `${version}.${Math.floor(Date.now() / 1000) + 999999}.${id}.${sig}`;
     expect(verifySession(SECRET, forged)).toEqual({
       ok: false,
       reason: "bad-signature",
@@ -52,10 +52,9 @@ describe("session signing and verification", () => {
 
   it("rejects a tampered signature", () => {
     const value = signSession(SECRET, 60);
-    const [version, exp] = value.split(".");
-    const forged = `${version}.${exp}.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA`;
-    const result = verifySession(SECRET, forged);
-    expect(result.ok).toBe(false);
+    const [version, exp, id] = value.split(".");
+    const forged = `${version}.${exp}.${id}.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA`;
+    expect(verifySession(SECRET, forged)).toEqual({ ok: false, reason: "bad-signature" });
   });
 
   it("rejects a session signed with a different secret", () => {
@@ -73,7 +72,7 @@ describe("session signing and verification", () => {
 
   it("rejects a session with a bad version prefix", () => {
     const value = signSession(SECRET, 60);
-    const forged = value.replace(/^v1\./, "v2.");
+    const forged = value.replace(/^v2\./, "v1.");
     expect(verifySession(SECRET, forged)).toEqual({
       ok: false,
       reason: "bad-version",

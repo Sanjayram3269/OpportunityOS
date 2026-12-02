@@ -20,7 +20,9 @@ engine = create_engine(
     pool_size=5,
     max_overflow=10,
     pool_recycle=3600,
-    echo=settings.debug and settings.is_development,
+    # SQL bind values can include profile data and private notes. Never log them.
+    echo=False,
+    hide_parameters=True,
 )
 
 SessionLocal = sessionmaker(

@@ -1,8 +1,9 @@
 "use client";
+import Link from "next/link";
 
 import React, { useState } from "react";
 import { useApi } from "@/lib/hooks";
-import { outreach } from "@/lib/api";
+import { outreach, request } from "@/lib/api";
 import type { DraftResponse } from "@/lib/types";
 import {
   Card,
@@ -182,7 +183,8 @@ function DraftRow({
       </div>
 
       {/* Quick actions */}
-      {isSelected && (
+      {isSelected && draft.relationship_managed && <Link className="mt-3 block text-sm font-semibold text-blue-700" href={`/relationships?message=${draft.id}`}>Open exact message review</Link>}
+      {isSelected && !draft.relationship_managed && (
         <div className="mt-3 flex gap-2 flex-wrap">
           {draft.status === "DRAFT" && (              <Button
                 size="sm"
@@ -217,11 +219,11 @@ function DraftRow({
           {draft.status === "READY_TO_SEND" && (              <Button
                 size="sm"
                 onClick={() => {
-                  onAction(() => outreach.send(draft.id));
+                  onAction(() => request(`/relationships/messages/${draft.id}/adopt`, { method: "POST" }));
                 }}
                 loading={isLoading}
               >
-                Send
+                Move to exact message review
               </Button>
           )}
           {draft.status !== "SENT" && draft.status !== "REJECTED" && (

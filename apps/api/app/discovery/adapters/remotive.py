@@ -14,10 +14,12 @@ No authentication is required.
 from __future__ import annotations
 
 import logging
+import re
 from datetime import datetime, timezone
 from typing import Any
 
 import httpx
+from app.discovery.control import get as controlled_get
 
 from app.discovery.adapters.base import SourceAdapter
 from app.discovery.models import RawOpportunity
@@ -77,6 +79,7 @@ class RemotiveAdapter(SourceAdapter):
         """
         data = self._fetch_jobs()
 
+        self.fetched_count = len(data)
         raw_opportunities: list[RawOpportunity] = []
         for job in data:
             parsed = self._parse_job(job)
@@ -88,6 +91,7 @@ class RemotiveAdapter(SourceAdapter):
             len(data),
             len(raw_opportunities),
         )
+        self.invalid_count = self.fetched_count - len(raw_opportunities)
         return raw_opportunities
 
     # ── Internal helpers ──────────────────────────────────────────────
@@ -97,7 +101,7 @@ class RemotiveAdapter(SourceAdapter):
 
         Raises on network errors, timeouts, or malformed responses.
         """
-        response = httpx.get(
+        response = controlled_get(
             self._api_url,
             timeout=self._timeout,
             headers={"User-Agent": "OpportunityOS/0.1 (discovery-engine)"},
@@ -167,6 +171,8 @@ class RemotiveAdapter(SourceAdapter):
             metadata["category"] = category
         if salary_raw:
             metadata["salary_text"] = salary_raw
+        if publication_date:
+            metadata["published_at"] = publication_date.isoformat()
 
         return RawOpportunity(
             source_name=self.source_name,
@@ -177,7 +183,7 @@ class RemotiveAdapter(SourceAdapter):
             description=description,
             opportunity_type=opportunity_type,
             location=location,
-            deadline=publication_date,
+            deadline=None,  # Publication date is not an application deadline.
             salary_or_value=None,  # salary is freeform text on Remotive
             metadata=metadata,
         )
@@ -203,7 +209,7 @@ class RemotiveAdapter(SourceAdapter):
         """Best-effort type inference from job title when job_type is absent."""
         title_lower = title.lower()
         for keyword, opp_type in self._TITLE_TYPE_KEYWORDS:
-            if keyword in title_lower:
+            if re.search(r"\b" + re.escape(keyword) + r"\b", title_lower):
                 return opp_type
         return "OTHER"
 

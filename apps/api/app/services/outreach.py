@@ -38,6 +38,7 @@ from app.models.opportunity import Opportunity
 from app.models.profile import Profile
 from app.models.project import Project
 from app.models.skill import Skill
+from app.services.recruiter_intelligence import contact_blocked
 from app.outreach.prompts import (
     build_lead_summary,
     build_match_result_for_outreach,
@@ -191,6 +192,10 @@ async def generate_draft(
     profile = db.get(Profile, profile_id)
     if profile is None:
         raise ValueError(f"Profile {profile_id} not found")
+
+    from app.services.profile_identity import is_legacy_demo
+    if is_legacy_demo(profile):
+        raise ValueError("Complete your actual profile before preparing personalized outreach.")
 
     lead = db.get(Lead, lead_id)
     if lead is None:
@@ -351,6 +356,8 @@ def update_draft(
     channel: str | None = None,
 ) -> Message:
     """Update a draft's content. Only allowed in DRAFT or PENDING_APPROVAL state."""
+    if draft.review_packet and draft.review_packet.get("managed"):
+        raise DraftStateError("Edit this draft in the Relationship Workspace")
     if draft.status not in (DRAFT, PENDING_APPROVAL):
         raise DraftStateError(
             f"Cannot edit draft in {draft.status} state"
@@ -381,6 +388,8 @@ def transition_draft(
 
     Raises DraftStateError if the transition is not allowed.
     """
+    if draft.review_packet and draft.review_packet.get("managed"):
+        raise DraftStateError("Review this draft in the Relationship Workspace")
     if not can_transition(draft.status, target_status):
         raise DraftStateError(
             f"Cannot transition from {draft.status} to {target_status}"
@@ -462,9 +471,13 @@ async def send_message(
         )
 
     # ── Resolve recipient ─────────────────────────────────────────
-    lead = db.get(Lead, message.lead_id)
+    lead = db.get(Lead, message.lead_id, with_for_update=True)
     if lead is None:
         return DeliveryResult.fail("system", "Lead not found")
+    if contact_blocked(db, lead):
+        raise DraftStateError("Contact is archived or has requested no outreach")
+    if lead.intelligence is not None or (message.review_packet and message.review_packet.get("managed")):
+        raise DraftStateError("Use the Relationship Workspace to confirm the exact recipient and message")
 
     if not lead.email:
         return DeliveryResult.fail(
@@ -487,6 +500,9 @@ async def send_message(
             "system",
             "Email provider not configured",
         )
+
+    if isinstance(email_provider, SMTPEmailProvider):
+        raise DraftStateError("Review and send this message through the Relationship Workspace")
 
     # ── Send ──────────────────────────────────────────────────────
     result = email_provider.send_email(

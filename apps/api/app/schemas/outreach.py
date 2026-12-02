@@ -60,6 +60,7 @@ class DraftResponse(BaseModel):
     ai_model: str | None = None
     personalization_score: int | None = None
     personalization_points: list[str] = Field(default_factory=list)
+    relationship_managed: bool = False
     created_at: datetime
 
     @classmethod
@@ -88,6 +89,7 @@ class DraftResponse(BaseModel):
             ai_model=message.ai_model,
             personalization_score=message.personalization_score,
             personalization_points=pp,
+            relationship_managed=bool((message.review_packet or {}).get("managed")),
             created_at=message.created_at,
         )
 

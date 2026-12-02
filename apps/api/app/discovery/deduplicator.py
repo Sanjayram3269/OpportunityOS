@@ -27,7 +27,7 @@ def _dedupe_key_company_title(item: NormalizedOpportunity) -> str:
     companies with the same title, or the same company on different sources,
     will NOT be considered duplicates.
     """
-    return f"{item.source_name}::{item.normalized_company_name}::{item.normalized_title}"
+    return f"{item.source_name}::{item.normalized_company_name}::{item.normalized_title}::{item.normalized_location or ''}"
 
 
 def deduplicate(items: list[NormalizedOpportunity]) -> list[NormalizedOpportunity]:
@@ -59,7 +59,7 @@ def deduplicate(items: list[NormalizedOpportunity]) -> list[NormalizedOpportunit
 
         # ── Check 3: company + title ───────────────────────────────────
         ct_key = _dedupe_key_company_title(item)
-        if ct_key in seen_company_title:
+        if ext_key is None and url_key is None and ct_key in seen_company_title:
             continue
 
         # ── Not a duplicate — register all keys ────────────────────────
@@ -67,7 +67,8 @@ def deduplicate(items: list[NormalizedOpportunity]) -> list[NormalizedOpportunit
             seen_external[ext_key] = item
         if url_key is not None:
             seen_url[url_key] = item
-        seen_company_title[ct_key] = item
+        if ext_key is None and url_key is None:
+            seen_company_title[ct_key] = item
         result.append(item)
 
     return result

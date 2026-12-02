@@ -1,5 +1,2 @@
-import { DiscoverPage } from "@/components/DiscoverPage";
-
-export default function Discover() {
-  return <DiscoverPage />;
-}
+import {SourceWorkspace} from "@/components/SourceWorkspace";
+export default function Page(){return <SourceWorkspace view="sources"/>;}

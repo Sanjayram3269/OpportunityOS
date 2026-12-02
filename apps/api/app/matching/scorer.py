@@ -146,15 +146,14 @@ def _type_fit_score(profile_type_pref: str | None, opp_type: str) -> int:
     opp_upper = opp_type.upper() if opp_type else "OTHER"
 
     # Without explicit preference, give a reasonable base
-    if not profile_type_pref:
+    preferred_types = [value.strip().upper() for value in (profile_type_pref or "").split(",") if value.strip()]
+    if not preferred_types:
         # Internships and full-time are broadly relevant
         if opp_upper in ("FULL_TIME", "INTERNSHIP", "RESEARCH", "HACKATHON"):
             return 4
         return 3
 
-    pref_upper = profile_type_pref.upper()
-    compatible = _TYPE_COMPATIBILITY.get(pref_upper, [])
-    if opp_upper == pref_upper or opp_upper in compatible:
+    if any(opp_upper == value or opp_upper in _TYPE_COMPATIBILITY.get(value, []) for value in preferred_types):
         return 5
     return 2
 

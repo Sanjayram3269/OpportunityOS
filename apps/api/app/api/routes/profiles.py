@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import get_db
 from app.schemas.profile import ProfileCreate, ProfileRead, ProfileUpdate
+from app.services.profile_identity import present_profile
 from app.services.profile import (
     create_profile,
     delete_profile,
@@ -27,7 +28,7 @@ def create(
     db: Session = Depends(get_db),
 ) -> ProfileRead:
     try:
-        return create_profile(db, profile_data)
+        return present_profile(create_profile(db, profile_data))
     except ValueError as exc:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
@@ -42,7 +43,7 @@ def create(
 def list_all(
     db: Session = Depends(get_db),
 ) -> list[ProfileRead]:
-    return list_profiles(db)
+    return [present_profile(p) for p in list_profiles(db)]
 
 
 @router.get(
@@ -61,7 +62,7 @@ def get_one(
             detail="Profile not found",
         )
 
-    return profile
+    return present_profile(profile)
 
 
 @router.patch(
@@ -81,7 +82,7 @@ def update(
             detail="Profile not found",
         )
 
-    return update_profile(db, profile, profile_data)
+    return present_profile(update_profile(db, profile, profile_data))
 
 
 @router.delete(

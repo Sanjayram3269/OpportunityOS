@@ -44,6 +44,9 @@ def _prepare_test_database() -> None:
     dev_settings = Settings()
     dev_url = make_url(dev_settings.database_url)
     test_db_name = os.environ.get("OPPORTUNITYOS_TEST_DB", "opportunityos_test")
+    import re
+    if not re.fullmatch(r"[a-zA-Z][a-zA-Z0-9_]*_test", test_db_name):
+        raise RuntimeError("Test database name must be a safe identifier ending in _test")
 
     if dev_url.database == test_db_name:
         raise RuntimeError(
@@ -147,6 +150,24 @@ def db(monkeypatch):
     if transaction.is_active:
         transaction.rollback()
     connection.close()
+
+
+@pytest.fixture(autouse=True)
+def no_live_http(monkeypatch):
+    """Unit/integration tests use fixtures, never third-party listings or rate limits.
+
+    Starlette's in-process TestClient transport remains enabled. Individual adapter
+    tests can use httpx.MockTransport or patch the adapter's response boundary.
+    Live discovery is verified separately against the development application.
+    """
+    import httpx
+    def blocked(self, request):
+        raise httpx.ConnectError("External HTTP is disabled in automated tests", request=request)
+    monkeypatch.setattr(httpx.HTTPTransport, "handle_request", blocked)
+    # Offline retries must remain deterministic and must not spend real seconds
+    # sleeping after the intentionally blocked transport. Retry behavior/budgets
+    # still run; dedicated tests replace this clock boundary with an assertion spy.
+    monkeypatch.setattr("app.discovery.control.time.sleep", lambda seconds: None)
 
 
 @pytest.fixture()

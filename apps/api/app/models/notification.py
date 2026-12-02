@@ -55,6 +55,7 @@ class Notification(Base):
     read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     dismissed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    snoozed_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 

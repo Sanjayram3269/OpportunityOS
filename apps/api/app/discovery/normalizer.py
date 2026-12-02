@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from urllib.parse import urlsplit, urlunsplit, parse_qsl, urlencode
 
 from app.discovery.models import RawOpportunity
 
@@ -67,7 +68,10 @@ def _normalize_url(url: str | None) -> str | None:
     url = re.sub(r"/+$", "", url)  # drop trailing slash
     if not url:
         return None
-    return url.lower()
+    parts = urlsplit(url)
+    # Paths and identifiers are case-sensitive. Only scheme/host are normalized.
+    query = [(k, v) for k, v in parse_qsl(parts.query, keep_blank_values=True) if not k.lower().startswith("utm_") and k.lower() not in {"gh_src", "source", "ref"}]
+    return urlunsplit((parts.scheme.lower(), parts.netloc.lower(), parts.path, urlencode(query), ""))
 
 
 def _normalize_company_name(name: str) -> str:

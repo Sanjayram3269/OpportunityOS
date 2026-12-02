@@ -3,6 +3,8 @@
 import React, { useState } from "react";
 import { useApi } from "@/lib/hooks";
 import { discovery } from "@/lib/api";
+import { internships } from "@/lib/internships";
+import Link from "next/link";
 import type {
   IngestionResult,
   SourceMetadataInfo,
@@ -38,6 +40,7 @@ export function DiscoverPage() {
 
   const {
     data: healthData,
+    refetch: refreshHealth,
   } = useApi(() => discovery.health(), []);
 
   const [runningSource, setRunningSource] = useState<string | null>(null);
@@ -63,6 +66,7 @@ export function DiscoverPage() {
     setLastResult(null);
     try {
       const result = await discovery.run(source);
+      refreshHealth();
       setLastResult({ source, result });
     } catch (err: unknown) {
       setRunError(err instanceof Error ? err.message : "Discovery failed");
@@ -96,6 +100,10 @@ export function DiscoverPage() {
           Multi-source opportunity discovery with intelligent classification
         </p>
       </div>
+
+      <ManualImport />
+      <CsvImport />
+      <Link href="/automation" className="text-sm text-blue-700 underline">View discovery execution history</Link>
 
       {/* Health bar */}
       {healthData && (
@@ -161,7 +169,7 @@ export function DiscoverPage() {
                       <h3 className="text-sm font-semibold text-gray-900">
                         {source.display_name}
                       </h3>
-                      <Badge variant="success">Active</Badge>
+                      <Badge variant={healthData?.source_results?.[source.name]?.status === "COMPLETED" ? "success" : "warning"}>{healthData?.source_results?.[source.name]?.status || "Not run"}</Badge>
                     </div>
                     <p className="text-xs text-gray-500 mt-0.5 line-clamp-2">
                       {source.description}
@@ -531,4 +539,37 @@ export function DiscoverPage() {
       </Card>
     </div>
   );
+}
+
+function ManualImport() {
+  const [url, setUrl] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault(); setBusy(true); setMessage("");
+    try {
+      const result = await internships.importUrl(url);
+      setMessage(result.errors.length ? result.errors.join("; ") : `${result.ingested} imported; ${result.duplicates_skipped} existing records refreshed.`);
+    } catch(e) {setMessage(e instanceof Error ? e.message : "Import failed");}
+    finally {setBusy(false);}
+  };
+  return <Card><CardContent><h2 className="font-semibold">Import a company listing</h2><p className="text-sm text-gray-500 mt-1">Paste a Greenhouse, Amazon.jobs, Stripe, or Alehar job URL. Unknown details stay unknown.</p><form className="flex gap-3 mt-4" onSubmit={submit}><input type="url" aria-label="Company listing URL" required className="flex-1 min-w-0 border border-gray-300 rounded-lg px-3 py-2 text-sm" placeholder="https://job-boards.greenhouse.io/company/jobs/123" value={url} onChange={e => setUrl(e.target.value)} /><Button type="submit" loading={busy}>Import URL</Button></form><p role="status" className="text-sm mt-3">{message}</p></CardContent></Card>;
+}
+
+function CsvImport() {
+  const [content, setContent] = useState("");
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+  const load = async (file?: File) => {
+    if (!file) return;
+    if (file.size > 300000) {setMessage("Choose a CSV smaller than 300 KB."); return;}
+    setContent(await file.text()); setMessage("CSV ready to import.");
+  };
+  const submit = async () => {
+    setBusy(true); setMessage("");
+    try {const r=await internships.importCsv(content);setMessage(r.errors.length ? r.errors.join("; ") : `${r.ingested} imported; ${r.duplicates_skipped} duplicates skipped. CSV facts are user supplied and need source verification.`);}
+    catch(e) {setMessage(e instanceof Error ? e.message : "CSV import failed");}
+    finally {setBusy(false);}
+  };
+  return <Card><CardContent><h2 className="font-semibold">Import your CSV</h2><p className="text-xs text-gray-500 mt-1">Required columns: company, title, source_url. Optional: location, description, compensation_text. Maximum 200 records. Importing never marks a company as verified.</p><div className="flex gap-3 mt-3 items-center"><input type="file" accept=".csv,text/csv" aria-label="Import opportunity CSV" onChange={e => {load(e.target.files?.[0]).catch(() => setMessage("Could not read this file."));}} className="text-sm min-w-0" /><Button disabled={!content} loading={busy} onClick={submit}>Import CSV</Button></div><p role="status" className="text-sm mt-3">{message}</p></CardContent></Card>;
 }

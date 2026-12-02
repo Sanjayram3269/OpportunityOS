@@ -28,6 +28,17 @@ class SourceAdapter(ABC):
                 return [...]
     """
 
+    def fetch(self) -> list[RawOpportunity]:
+        """Compatible fetch/parse boundary; provider discover methods own parsing."""
+        return self.discover()
+
+    def normalize(self, records):
+        from app.discovery.normalizer import normalize_all
+        return normalize_all(records)
+
+    def report(self):
+        return {"source":self.source_name,"fetched":getattr(self,"fetched_count",None),"invalid_records":getattr(self,"invalid_count",0),"pagination":getattr(self,"pagination",{}),"errors":getattr(self,"errors",[])}
+
     @property
     @abstractmethod
     def source_name(self) -> str:

@@ -16,6 +16,8 @@ from app.models.opportunity_evidence import OpportunityEvidence
 from app.models.profile import Profile
 from app.models.project import Project
 from app.models.skill import Skill
+from app.models.discovery_source import DiscoverySource, ImportBatch
+from app.models.resume import ResumeDocument,ResumeClaim,ResumeQuestion,ResumeVersion,ResumeExport,ResumeAudit
 
 __all__ = [
     "Base",
@@ -38,3 +40,5 @@ __all__ = [
     "AutomationRun",
     "Notification",
 ]
+from app.models.application_preparation import ApplicationPreparation, ApplicationReview, ApplicationSubmission
+from app.models.company_research import CompanyResearch

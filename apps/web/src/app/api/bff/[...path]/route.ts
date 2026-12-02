@@ -33,6 +33,14 @@ export async function PATCH(
   return handleBffProxy(request, path);
 }
 
+export async function PUT(
+  request: Request,
+  ctx: { params: Promise<{ path: string[] }> },
+): Promise<Response> {
+  const { path } = await ctx.params;
+  return handleBffProxy(request, path);
+}
+
 export async function DELETE(
   request: Request,
   ctx: { params: Promise<{ path: string[] }> },

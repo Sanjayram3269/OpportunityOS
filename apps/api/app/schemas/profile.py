@@ -78,6 +78,11 @@ class ProfileUpdate(BaseModel):
 
 class ProfileRead(ProfileBase):
     model_config = dict(from_attributes=True)
+    name: str | None = None
+    email: EmailStr | None = None
+    needs_setup: bool = False
+    completion: int = 0
+    missing_fields: list[str] = []
 
     id: int
     created_at: datetime

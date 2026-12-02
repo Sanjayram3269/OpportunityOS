@@ -69,15 +69,15 @@ export function SessionGate({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
-export async function signOut(): Promise<void> {
+export async function signOut(): Promise<boolean> {
   try {
-    await fetch("/api/auth/logout", {
+    const response = await fetch("/api/auth/logout", {
       method: "POST",
       credentials: "same-origin",
       headers: { "Content-Type": "application/json" },
     });
+    return response.ok;
   } catch {
-    // Even if the request fails, navigate to the login page; the cookie
-    // will expire server-side via its Max-Age regardless.
+    return false;
   }
 }

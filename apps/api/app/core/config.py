@@ -1,5 +1,6 @@
 from functools import lru_cache
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -31,6 +32,7 @@ class Settings(BaseSettings):
     arbeitnow_request_timeout: int = 30  # seconds
     himalayas_search_url: str = "https://himalayas.app/jobs/api/search"
     himalayas_request_timeout: int = 30  # seconds
+    workable_api_token: str = ""  # Server-only, requires employer account authorization.
 
     # ── AI Intelligence Layer ────────────────────────────────────────
     # AI is OPTIONAL. When ai_api_key is empty, the system works
@@ -40,6 +42,14 @@ class Settings(BaseSettings):
     ai_model: str = "mistralai/Mistral-7B-Instruct-v0.3"
     ai_timeout: int = 60  # seconds
     ai_max_tokens: int = 1024
+    # Resume files remain local and private. External AI requires both opt-ins.
+    resume_storage_dir: str = ""
+    resume_max_upload_mb: int = 10
+    resume_parse_timeout: int = 45
+    resume_external_ai_allowed: bool = False
+    resume_clamscan_path: str = ""
+    resume_tesseract_path: str = ""
+    resume_soffice_path: str = ""
 
     # ── Email Delivery ──────────────────────────────────────────────
     # Email is OPTIONAL. When email_host is empty, sending is disabled.
@@ -51,6 +61,7 @@ class Settings(BaseSettings):
     email_from_address: str = ""  # e.g. "you@gmail.com"
     email_from_name: str = "OpportunityOS"
     email_timeout: int = 30  # seconds
+    relationship_daily_send_limit: int = Field(default=10, ge=1, le=50)
 
     # ── Automation Engine ──────────────────────────────────────────
     automation_enabled: bool = False
@@ -60,7 +71,7 @@ class Settings(BaseSettings):
     automation_ai_insights_enabled: bool = False  # Requires AI key
     automation_outreach_drafts_enabled: bool = False
     automation_followup_processing_enabled: bool = True
-    automation_sources: str = "remotive,arbeitnow,himalayas"  # comma-separated
+    automation_sources: str = "greenhouse,official_pages,remotive,arbeitnow,himalayas"  # comma-separated
     automation_min_match_score: int = 60
     automation_max_opportunities_per_run: int = 500
     automation_max_drafts_per_run: int = 20

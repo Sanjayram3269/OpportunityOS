@@ -49,7 +49,7 @@ def create_application(
 
     The opportunity must exist. One application per opportunity is enforced.
     """
-    opp = db.get(Opportunity, opportunity_id)
+    opp = db.query(Opportunity).filter_by(id=opportunity_id).with_for_update().first()
     if opp is None:
         raise ValueError(f"Opportunity {opportunity_id} not found")
 

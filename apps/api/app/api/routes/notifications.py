@@ -27,6 +27,30 @@ from app.services.notifications import (
 router = APIRouter(tags=["notifications"])
 
 
+@router.post("/notifications/{notification_id}/dismiss")
+def dismiss_notification(notification_id: int, db: Session = Depends(get_db)):
+    from app.models.notification import Notification
+    from datetime import datetime, timezone
+    item = db.get(Notification, notification_id)
+    if not item:
+        raise HTTPException(404, "Notification not found")
+    item.dismissed_at = datetime.now(timezone.utc)
+    db.commit()
+    return {"id": item.id, "dismissed": True}
+
+
+@router.post("/notifications/{notification_id}/snooze")
+def snooze_notification(notification_id: int, hours: int = Query(24, ge=1, le=720), db: Session = Depends(get_db)):
+    from app.models.notification import Notification
+    from datetime import datetime, timedelta, timezone
+    item = db.get(Notification, notification_id)
+    if not item:
+        raise HTTPException(404, "Notification not found")
+    item.snoozed_until = datetime.now(timezone.utc) + timedelta(hours=hours)
+    db.commit()
+    return {"id": item.id, "snoozed_until": item.snoozed_until}
+
+
 @router.get("/notifications")
 def list_notifications_route(
     unread_only: bool = Query(False, description="Filter to unread only"),

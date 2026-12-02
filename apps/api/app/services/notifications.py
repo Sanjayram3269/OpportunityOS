@@ -20,11 +20,12 @@ from __future__ import annotations
 import logging
 from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import case, func
+from sqlalchemy import case, func, or_
 from sqlalchemy.orm import Session
 
 from app.models.application import Action, Application
 from app.models.followup import FollowUp
+from app.models.lead import Lead
 from app.models.message import Message
 from app.models.notification import (
     NOTIFICATION_APPLICATION_UPDATE,
@@ -64,7 +65,7 @@ def _get_existing_notification(
     db: Session,
     dedup_key: str,
 ) -> Notification | None:
-    """Find an existing non-dismissed notification with the given dedup key."""
+    """Find an existing notification; dismissed items must not reappear on sync."""
     ntype, stype, sid = dedup_key.split(":", 2)
     return (
         db.query(Notification)
@@ -72,7 +73,6 @@ def _get_existing_notification(
             Notification.notification_type == ntype,
             Notification.source_type == stype,
             Notification.source_id == int(sid),
-            Notification.dismissed_at.is_(None),
         )
         .first()
     )
@@ -245,7 +245,7 @@ def _generate_outreach_pending_approval_notifications(
     count = 0
     messages = (
         db.query(Message)
-        .filter(Message.status == "PENDING_APPROVAL")
+        .filter(Message.status == "PENDING_APPROVAL", Message.review_packet["managed"].as_boolean().is_not(True))
         .limit(_MAX_NOTIFICATIONS_PER_TYPE)
         .all()
     )
@@ -274,7 +274,7 @@ def _generate_outreach_ready_to_send_notifications(
     count = 0
     messages = (
         db.query(Message)
-        .filter(Message.status == "READY_TO_SEND")
+        .filter(Message.status == "READY_TO_SEND", Message.review_packet["managed"].as_boolean().is_not(True))
         .limit(_MAX_NOTIFICATIONS_PER_TYPE)
         .all()
     )
@@ -419,6 +419,8 @@ def sync_notifications(
     created += _generate_outreach_ready_to_send_notifications(db, now)
     created += _generate_application_update_notifications(db, now)
     created += _generate_high_priority_opportunity_notifications(db, now)
+    created += _generate_internship_notifications(db, now)
+    created += _generate_watched_contact_notifications(db, now)
 
     db.flush()
 
@@ -426,6 +428,72 @@ def sync_notifications(
         "created": created,
         "timestamp": now.isoformat(),
     }
+
+
+def _generate_watched_contact_notifications(db: Session, now: datetime) -> int:
+    metadata = Lead.intelligence
+    cutoff = (now - timedelta(days=90)).isoformat()
+    contacts = db.query(Lead).filter(
+        metadata["watch"].as_boolean().is_(True),
+        Lead.status.not_in(["ARCHIVED", "DO_NOT_CONTACT", "CLOSED"]),
+        or_(metadata["verification"].as_string() == "OUTDATED",
+            metadata["verified_at"].as_string() < cutoff),
+    ).order_by(Lead.id).limit(_MAX_NOTIFICATIONS_PER_TYPE)
+    return sum(_create_notification(
+        db, notification_type="RELATIONSHIP_CONTACT_OUTDATED", title="Review a watched contact’s public evidence",
+        message=None, severity=SEVERITY_LOW, source_type="relationship", source_id=contact.id, now=now,
+    ) is not None for contact in contacts)
+
+
+def _generate_internship_notifications(db: Session, now: datetime) -> int:
+    from app.services.internships import preferences, base_query
+    prefs = preferences(db)
+    count = 0
+    rows = db.execute(base_query(prefs).order_by(Opportunity.created_at.desc()).limit(20)).all()
+    for opp, _, _, _ in rows:
+        kinds = [("PAID_INTERNSHIP_MATCH", "Paid internship matches your preferences")]
+        if opp.joining_month == "2027-01":
+            kinds.append(("JANUARY_INTERNSHIP", "January 2027 internship discovered"))
+        if opp.eligibility_status != "ELIGIBLE":
+            kinds.append(("ELIGIBILITY_VERIFICATION", "Check internship eligibility"))
+        for kind, title in kinds:
+            result = _create_notification(db, notification_type=kind, title=f"{title}: {opp.title}",
+                                          message=f"Review /internships/{opp.id}. No application has been submitted.",
+                                          severity="MEDIUM", source_type="opportunity", source_id=opp.id, now=now)
+            count += int(result is not None)
+    from app.services.internships import search
+    for saved in prefs.saved_searches:
+        allowed = {"q", "group", "department", "subdepartment", "joining_month", "arrangement", "payment", "source", "location", "country", "eligibility"}
+        filters = {key: value for key, value in saved.items() if key in allowed and value}
+        valid = True
+        for key in ["minimum", "duration_min", "duration_max", "score_min", "score_max"]:
+            if saved.get(key):
+                try:
+                    filters[key] = float(saved[key])
+                except ValueError:
+                    valid = False
+        for key in ["deadline_before", "deadline_after", "start_before", "start_after", "opens_before"]:
+            if saved.get(key):
+                try:
+                    filters[key] = datetime.fromisoformat(saved[key])
+                except ValueError:
+                    valid = False
+        if not valid:
+            continue
+        filters["saved"] = saved.get("saved") == "true"
+        filters["verified"] = saved.get("verified") == "true"
+        # Alerts always obey hard saved preferences, even for an Explore search.
+        try:
+            matches = search(db, prefs, **filters, page_size=20)["items"]
+        except ValueError:
+            continue
+        for item in matches:
+            result = _create_notification(db, notification_type="SAVED_SEARCH_MATCH",
+                                          title=f"Saved search match: {item['title']}",
+                                          message=f"Matches {saved.get('name', 'your saved search')}. Review /internships/{item['id']}.",
+                                          severity="MEDIUM", source_type="opportunity", source_id=item["id"], now=now)
+            count += int(result is not None)
+    return count
 
 
 def list_notifications(
@@ -444,6 +512,7 @@ def list_notifications(
     """
     query = db.query(Notification).filter(
         Notification.dismissed_at.is_(None),
+        or_(Notification.snoozed_until.is_(None), Notification.snoozed_until <= datetime.now(timezone.utc)),
     )
 
     if unread_only:
@@ -483,6 +552,7 @@ def get_unread_count(db: Session) -> int:
         .filter(
             Notification.read_at.is_(None),
             Notification.dismissed_at.is_(None),
+            or_(Notification.snoozed_until.is_(None), Notification.snoozed_until <= datetime.now(timezone.utc)),
         )
         .scalar()
         or 0

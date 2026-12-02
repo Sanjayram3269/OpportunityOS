@@ -11,7 +11,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { POST as loginPost } from "@/app/api/auth/login/route";
 import { POST as logoutPost } from "@/app/api/auth/logout/route";
 import { GET as sessionGet } from "@/app/api/auth/session/route";
-import { GET as bffGet, POST as bffPost, PATCH as bffPatch } from "@/app/api/bff/[...path]/route";
+import { GET as bffGet, POST as bffPost, PATCH as bffPatch, PUT as bffPut } from "@/app/api/bff/[...path]/route";
 import { signSession } from "@/lib/server/session";
 import { resetLoginRateLimit } from "@/lib/server/rate-limit";
 import { SESSION_COOKIE_NAME } from "@/lib/server/session";
@@ -69,6 +69,18 @@ function cookieHeader(value: string): string {
   return `${SESSION_COOKIE_NAME}=${value}`;
 }
 
+it("forwards authenticated preference PUT requests and enforces CSRF", async () => {
+  const fetch = vi.fn().mockResolvedValue(new Response(JSON.stringify({minimum_monthly_inr: 10000}), {status: 200, headers: {"Content-Type": "application/json"}}));
+  vi.stubGlobal("fetch", fetch);
+  const headers = {Cookie: cookieHeader(signSession(SECRET, 3600)), Origin: "http://localhost:3000", "Content-Type": "application/json"};
+  const response = await bffPut(new Request("http://localhost:3000/api/bff/preferences", {method: "PUT", headers, body: JSON.stringify({minimum_monthly_inr: 10000})}), ctx(["preferences"]));
+  expect(response.status).toBe(200);
+  expect(fetch).toHaveBeenCalledWith(expect.any(URL), expect.objectContaining({method: "PUT"}));
+  const denied = await bffPut(new Request("http://localhost:3000/api/bff/preferences", {method: "PUT", headers: {...headers, Origin: "https://unrelated.invalid"}, body: "{}"}), ctx(["preferences"]));
+  expect(denied.status).toBe(403);
+  expect(fetch).toHaveBeenCalledTimes(1);
+});
+
 async function login(token: string, origin = "http://localhost:3000") {
   return loginPost(
     new Request("http://localhost:3000/api/auth/login", {
@@ -87,7 +99,7 @@ describe("POST /api/auth/login", () => {
     expect(res.status).toBe(200);
     const setCookie = res.headers.get("set-cookie");
     expect(setCookie).toBeTruthy();
-    expect(setCookie).toContain(`${SESSION_COOKIE_NAME}=v1.`);
+    expect(setCookie?.startsWith(`${SESSION_COOKIE_NAME}=v2.`)).toBe(true);
     expect(setCookie).toContain("HttpOnly");
     expect(setCookie).toContain("SameSite=Lax");
     expect(setCookie).toContain("Path=/");
@@ -268,13 +280,43 @@ describe("POST /api/auth/logout", () => {
   });
 
   it("requires an allowed Origin (CSRF)", async () => {
+    const cookie = cookieHeader(signSession(SECRET, 3600));
     const res = await logoutPost(
       new Request("http://localhost:3000/api/auth/logout", {
         method: "POST",
-        headers: { origin: "https://evil.example" },
+        headers: { origin: "https://evil.example", cookie },
       }),
     );
     expect(res.status).toBe(403);
+    const session = await sessionGet(
+      new Request("http://localhost:3000/api/auth/session", { headers: { cookie } }),
+    );
+    expect((await session.json()).authenticated).toBe(true);
+  });
+
+  it("rejects a logged-out cookie at both boundaries and preserves a separate session", async () => {
+    const now = Date.now();
+    const cookie = cookieHeader(signSession(SECRET, 3600, now));
+    const other = cookieHeader(signSession(SECRET, 3600, now));
+    const res = await logoutPost(new Request("http://localhost:3000/api/auth/logout", {
+      method: "POST",
+      headers: { origin: "http://localhost:3000", cookie },
+    }));
+    expect(res.status).toBe(200);
+
+    const status = (value: string) => sessionGet(new Request("http://localhost:3000/api/auth/session", {
+      headers: { cookie: value },
+    }));
+    expect(await (await status(cookie)).json()).toEqual({ authenticated: false });
+    expect((await (await status(other)).json()).authenticated).toBe(true);
+
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const proxied = await bffGet(new Request("http://localhost:3000/api/bff/profiles", {
+      headers: { cookie },
+    }), ctx(["profiles"]));
+    expect(proxied.status).toBe(401);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });
 

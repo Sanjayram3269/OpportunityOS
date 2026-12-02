@@ -1,301 +1,116 @@
 # OpportunityOS
 
-<p align="center">
-  <strong>Your operating system for finding, evaluating, and acting on opportunities.</strong>
-  <br />
-  <em>One place to discover opportunities, understand their fit, prepare your next move, and manage the entire journey.</em>
-</p>
+OpportunityOS is a self-hosted workspace for managing an internship, research, and freelance search. It brings discovery, eligibility checks, application preparation, outreach, and follow-ups into a single workflow.
 
-<p align="center">
-  <img alt="Python" src="https://img.shields.io/badge/Python-FastAPI-3776AB?logo=python&logoColor=white" />
-  <img alt="Next.js" src="https://img.shields.io/badge/Frontend-Next.js-black?logo=next.js" />
-  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-Ready-3178C6?logo=typescript&logoColor=white" />
-  <img alt="PostgreSQL" src="https://img.shields.io/badge/Database-PostgreSQL-4169E1?logo=postgresql&logoColor=white" />
-  <img alt="Tests" src="https://img.shields.io/badge/Backend_tests-1232_passed-brightgreen" />
-  <img alt="Status" src="https://img.shields.io/badge/Status-Active%20Development-orange" />
-</p>
+**Personal outcome:** I used OpportunityOS in my own search and landed **10+ opportunities** as of 13 November 2026. The outcome is self-reported.
 
----
+**Stack:** Next.js · React · TypeScript · Python · FastAPI · PostgreSQL · SQLAlchemy · Alembic · Docker Compose
 
-## The problem
+![OpportunityOS internship dashboard](docs/evidence/phase2/acceptance/dashboard-light-1440.jpg)
 
-Opportunities are scattered across job boards, company career pages, research programs, startup communities, referrals, competitions, and personal networks. Keeping track of them is fragmented work: searching, comparing requirements, figuring out who to contact, tailoring materials, remembering follow-ups, and learning which approaches work.
+## How it works
 
-**OpportunityOS turns that fragmented work into one structured, explainable workflow.**
+1. **Set your preferences.** Choose joining windows, locations, work arrangements, departments, and a minimum stipend. The default dashboard prioritizes Chennai on-site internships for December 2026, remote roles open to India-based applicants, January and spring 2027 starts, and summer opportunities across India. The paid-only minimum defaults to ₹10,000 per month.
+2. **Find and verify opportunities.** Search and save listings, check company watchlists, and import records from URLs or CSV. Review source evidence for pay, joining dates, and applicant eligibility. The app distinguishes worldwide, India-eligible, and country-restricted remote roles. Unclear requirements stay visible as unknown.
+3. **Decide what to pursue.** Compare opportunities using explainable match scores, skill gaps, deadlines, and eligibility requirements. Use planning views and the Action Center to prioritize what to do next. Freelance and contract roles have their own workspace.
+4. **Prepare an application.** Upload a résumé, review extracted claims alongside their evidence, and approve selected updates to your profile. Tailor a version to a saved opportunity, inspect every proposed edit, and attach the approved version to an application. Preview and export it as PDF or DOCX.
+5. **Research companies and prepare outreach.** Save cited company research, review public professional contacts, and compare their relevance to a specific opportunity. Draft an email or LinkedIn note using selected claims from an approved résumé. Review the exact recipient, channel, content, and evidence before confirming delivery or starting a manual handoff.
+6. **Track the outcome.** Record application stages and responses, organize messages in campaigns, and schedule follow-up reminders. Notifications and the Action Center surface pending work. Analytics and Excel export help review the pipeline.
 
-It is a personal opportunity command center—not a job scraper or a spreadsheet. It takes you from *“I might be interested in this”* to *“I understand it, know why it fits, have a plan, and know what to do next.”*
+## Discovery and source quality
 
-## Product vision
+| Source | How it is used |
+| --- | --- |
+| Remotive, Arbeitnow, Himalayas | Public feeds with persisted source health, rate budgets, and cooldowns |
+| Greenhouse, Lever, Ashby, SmartRecruiters | Configured public company boards |
+| Official career pages and We Work Remotely | Configured company pages and the approved public We Work Remotely RSS feed |
+| URL, CSV, and manual entry | Preview, correct, and confirm imports before saving |
+| Workable | Employer token required |
+| LinkedIn, Handshake, JobStep | Automated access requires the provider's permission |
 
-```text
-PROFILE & PREFERENCES
-        ↓
-DISCOVER → NORMALIZE → DEDUPLICATE
-        ↓
-MATCH → EXPLAIN → RESEARCH
-        ↓
-PRIORITIZE → PLAN → PERSONALIZE
-        ↓
-PREPARE → REVIEW / APPROVE
-        ↓
-AUTHORIZED ACTION → TRACK
-        ↓
-FOLLOW UP → ANALYZE → LEARN
-```
+The ingestion pipeline maps listings into a shared opportunity model and links them to company records. Source snapshots preserve the evidence behind extracted facts, and uncertain duplicates go into a review queue. Operators can see per-source runs, request budgets, and watchlist schedules. [Discovery verification](docs/PHASE_2_FINAL_ACCEPTANCE.md)
 
-Define what matters to you, let OpportunityOS organize and evaluate relevant opportunities, review its recommendations, and keep every application, conversation, and next action in one place.
+## Resume Workspace
 
-## Screenshots
+The Resume Workspace keeps the original PDF or DOCX private and links extracted claims to their source text. Review and correct claims, resolve conflicts with your saved profile, and explicitly approve the updates you want to apply. You can add manual evidence and review observations from selected public GitHub repositories before using them.
 
-Real data from the running application — full set and context in [docs/evidence/screenshots](docs/evidence/screenshots/README.md).
+When you tailor a résumé, the workspace compares confirmed skills with an opportunity, highlights gaps, and lets you accept, reject, or edit each proposed change. Five templates support PDF previews, one-page A4 PDF and DOCX exports, and an explicit option for two pages when content overflows. Approved versions retain their evidence links and can be compared, restored into a new draft, or attached to an application.
 
-| Command Center | Planning by horizon |
-|---|---|
-| ![Overview dashboard](docs/evidence/screenshots/01-overview-dashboard.png) | ![Planning horizons](docs/evidence/screenshots/04-planning-horizons.png) |
+Core parsing and tailoring run locally. Optional external AI requires server configuration and consent for the specific document and destination. LibreOffice checks DOCX pagination. OCR and malware scanning use optional local tools. [Resume Workspace guide](docs/PHASE_3_ARCHITECTURE.md)
 
-| Ranked opportunities | Automation run history |
-|---|---|
-| ![Opportunities](docs/evidence/screenshots/02-opportunities-ranked.png) | ![Automation](docs/evidence/screenshots/03-automation-run-history.png) |
+![Resume Workspace with source evidence and review status](docs/verification/phase3-browser/workspace-final.jpg)
 
-## What kinds of opportunities?
+## Company and recruiter intelligence
 
-OpportunityOS is built around a broad opportunity model, not limited to a single job board, location, role, or season.
+The relationship workspace keeps company evidence, professional contacts, verification history, opportunity links, and outreach in one place. Add cited observations or import professional contacts from an evidence-backed CSV. Supported official pages can contribute structured public contact records. Each recommendation explains why a contact is relevant and shows the uncertainty around their connection to the opening.
 
-- **Careers:** internships, graduate roles, full-time roles, startups, and product-company positions.
-- **Research:** research internships, labs, academic programs, and collaborations.
-- **Independent work:** freelance projects, consulting, contracts, and client leads.
-- **Growth:** hackathons, fellowships, competitions, communities, and relevant collaborations.
-- **Networking:** referrals, hiring-team outreach, founder conversations, and professional follow-ups.
+Review an editable message against its exact approved destination, text, and evidence. Send through a configured TLS SMTP provider or hand off a LinkedIn or email draft yourself and record the outcome. The workspace enforces do-not-contact rules and cooldowns, records delivery uncertainty, and cancels pending follow-ups when a reply is recorded. [Research, provider access, and operating limits](docs/PHASE_5_KNOWN_LIMITATIONS.md)
 
-Targeting is configurable: India-first, city-specific, remote, or worldwide. Timing can balance immediate opportunities with future cycles such as Summer 2027 without hiding a strong opportunity available now.
-
-## Current capabilities
-
-Implemented, tested, and verified — every row below is exercised by the automated suites and the live end-to-end workflow described in [Verification](#verification).
-
-| Area | Current foundation |
-|---|---|
-| Opportunity discovery | Pluggable source-adapter architecture, with Remotive, Arbeitnow, and Himalayas adapters fetching live data |
-| Normalization & deduplication | Consistent opportunity model; external-ID-first dedup verified idempotent on re-ingestion (322 listings, 0 duplicates) |
-| Company association | Discovered opportunities linked to company records |
-| Matching | Deterministic, explainable 0–100 scoring with matched skills, gaps, and concerns; profile preferences move scores as expected |
-| Optional AI insights | Structured insights that complement—not replace—the deterministic matching result |
-| Planning | Deadline-aware horizons (NOW / UPCOMING / SUMMER_2027 / FUTURE / UNKNOWN), separate from match score |
-| Applications | Application lifecycle, transitions, and chronological timeline events |
-| Action Center | Prioritized, idempotent action generation from current workflow state |
-| Outreach | Draft → pending → approved → ready → sent lifecycle; nothing sends without explicit human approval |
-| Follow-ups | Follow-up lifecycle, due handling, and timezone-aware scheduling |
-| Campaigns | Grouping and organization for focused activity |
-| Notifications | Persistent attention items, unread state, idempotent synchronization |
-| Automation | Orchestrates discovery, matching, planning, follow-ups, actions, and notifications on a configurable schedule |
-| Run history | Persisted run status, durations, and summary metrics |
-| Analytics | Opportunity and application analytics, conversion views, trends, campaign drill-down |
-| Export | Excel workbook export for portable reporting |
-| Security | Token-gated API, BFF proxy with session cookies, CSRF Origin checks, rate-limited login — see [Security architecture](#security-architecture) |
-| Operations | Health/readiness endpoints, structured logging, environment configuration, PostgreSQL migrations |
-
-### Current source integrations
-
-- **Remotive**
-- **Arbeitnow**
-- **Himalayas**
-
-Other platforms—including LinkedIn, Handshake, and JobStep—are **planned or access-dependent** until an authorized integration path is verified. Listing a platform in the roadmap does not mean a live connector exists.
-
-## Human control is a product principle
-
-OpportunityOS automates the work around a decision while preserving a clear, auditable boundary around external actions.
-
-**Automated:** discovery from supported sources, normalization, deduplication, matching, prioritization, drafting, reminders, status tracking, analytics.
-
-**Always human:** reviewing generated content, approving consequential actions, sending. The scheduler performs internal intelligence only — it never sends email, submits applications, or approves outreach. Every approval gate is enforced server-side, and outreach send is fail-closed when no email provider is configured.
-
-The project does not bypass platform restrictions, scrape services without permission, harvest private contact data, or send messages through unauthorized bots. Credentials are never embedded in source code.
-
-## Security architecture
+## Architecture and access
 
 ```text
-Browser ── HttpOnly session cookie ──> Next.js BFF (/api/bff/*) ── Bearer token ──> FastAPI
-         (never sees any token)        (allowlist + CSRF + auth)   (fail-closed auth)
+Browser → Next.js web app and API proxy → FastAPI → PostgreSQL
+                                              └── Private résumé storage
 ```
 
-- The FastAPI bearer token exists **only server-side**; it is in no bundle, no localStorage, no network response. A value-level scan of the production bundle confirms zero secret values ship to clients ([evidence](docs/evidence/reports/bundle_secret_scan.txt)).
-- Sign-in exchanges a pasted token (rate-limited, constant-time comparison) for an **HttpOnly, SameSite=Lax, Secure-in-production** HMAC-signed session cookie.
-- The BFF proxies an explicit path+method **allowlist** only; unknown paths are rejected before any network call, and the upstream origin is fixed (no open proxy).
-- State-changing requests require an `Origin` allowlist match (CSRF), on top of the SameSite cookie.
-- **Fail closed everywhere:** missing secrets cause explicit 503s, never fallback defaults. In production, `/docs`, `/redoc` and `/openapi.json` are disabled.
+- **Web application** — Responsive Next.js and TypeScript interface with a server-side API proxy, signed HttpOnly sessions, explicit route and method allowlists, and origin checks on writes.
+- **API and data** — FastAPI, Pydantic, SQLAlchemy, and Alembic support discovery, matching, documents, and the application lifecycle. PostgreSQL stores records and workflow history.
+- **Automation** — Configurable jobs handle discovery, matching, planning, reminders, and notifications. Run history records outcomes. Application submission and outreach approval remain user actions.
+- **Access model** — The app is single-owner. Each authenticated session has owner access. Keep credentials in server-side environment files and use HTTPS when hosting remotely. [Hosting guide](DEPLOY.md)
 
-The system is intentionally **single-user**: anyone who signs in has full owner access. See [docs/evidence/LIMITATIONS.md](docs/evidence/LIMITATIONS.md) and [DEPLOY.md](DEPLOY.md) for the full threat model and limitations.
+## Run locally
+
+You need Python 3.12+, Node.js 20.9+, and Docker with Compose. Use the repository root as the starting directory for each step. The commands below are for PowerShell.
+
+**1. Start PostgreSQL**
+
+Create `infra/postgres/.env` with `POSTGRES_PASSWORD` set to your database password. Set `POSTGRES_PORT` if the default port, 5432, is occupied. The Compose defaults use `opportunityos` for the database and role. For an existing instance, use its connection settings and credentials.
+
+```powershell
+Set-Location infra/postgres
+docker compose up -d
+```
+
+**2. Start the API**
+
+Copy `apps/api/.env.example` to `apps/api/.env` for a fresh setup. Set `DATABASE_URL` to your PostgreSQL connection using the `postgresql+psycopg://` scheme, and set a private `API_AUTH_TOKEN`.
+
+```powershell
+Set-Location apps/api
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m alembic upgrade head
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+**3. Start the web application**
+
+Copy `apps/web/.env.example` to `apps/web/.env.local` for a fresh setup. Configure the server-side variables below.
+
+| Variable | Value |
+| --- | --- |
+| `API_BASE_URL` | `http://127.0.0.1:8000` |
+| `API_AUTH_TOKEN` | The same API bearer token configured in `apps/api/.env` |
+| `BFF_LOGIN_TOKEN` | A separate private token for the web sign-in form |
+| `SESSION_SECRET` | An independent signing secret of at least 32 characters |
+| `BFF_ALLOWED_ORIGINS` | `http://localhost:3001` for this setup |
+
+```powershell
+Set-Location apps/web
+npm ci
+npm run dev -- --port 3001
+```
+
+Open [OpportunityOS sign-in](http://localhost:3001/login) and enter your `BFF_LOGIN_TOKEN`. API readiness is available at [the health endpoint](http://127.0.0.1:8000/health/ready). If you use a different web port or hostname, set `BFF_ALLOWED_ORIGINS` to the exact origin you open in the browser.
 
 ## Verification
 
-Every number comes from a real run; raw outputs are committed under [docs/evidence/reports](docs/evidence/reports/).
+The latest recorded acceptance runs passed **1,380 backend regression tests**, **59 final résumé tests**, and **131 frontend tests**, along with TypeScript, ESLint, and the production build. The résumé suite is a separate targeted run. The data comparison preserved all original rows across **20 tables**, including **1,229 opportunity records**.
 
-| Gate | Result |
-|---|---|
-| Backend test suite (pytest) | **1232 passed** — isolated test database, fail-loud guard, real migrations per run |
-| Frontend test suite (vitest) | **93 passed** across 5 suites |
-| Lint / types / build | eslint clean, `tsc --noEmit` clean, production build succeeds |
-| Dependency audit | **0 vulnerabilities** |
-| Bundle secret scan | **0 secret values** in client bundle |
-| Live end-to-end workflow (nothing mocked) | **62/62 checks** — BFF → FastAPI → PostgreSQL → live external job sources |
+Browser checks covered **96** combinations of viewport, theme, and Resume Workspace section. Ten PDF and DOCX exports from test documents passed pagination and text validation across all five templates. The isolated browser upload-to-export run remained blocked when automatic approval review rejected the QA frontend startup. The API and component tests covered that workflow, and personal extraction accuracy requires review with a real résumé. [Test results and evidence](docs/PHASE_3_TEST_RESULTS.md)
 
-The live workflow test drives the real stack over HTTP: session login and cookie flags, live discovery ingestion, dedup on re-run, deterministic scoring, preference-driven rescoring, planning horizons, outreach lifecycle with approval gates, automation run history, action-generation idempotency, and 401 on forged sessions. See [docs/evidence/VERIFICATION.md](docs/evidence/VERIFICATION.md).
+Run backend tests from `apps/api` with `DATABASE_URL` pointed at a **disposable PostgreSQL instance**. The test harness creates or resets its dedicated test schema. Use `.\.venv\Scripts\python.exe -m pytest -ra -q`. From `apps/web`, run `npm test`, `npm run lint`, `npx tsc --noEmit`, and `npm run build`.
 
-## Architecture
+[Security review](docs/PHASE_3_SECURITY_REVIEW.md) · [Operating limits](docs/PHASE_3_KNOWN_LIMITATIONS.md) · [Implementation report](docs/PHASE_3_COMPLETION.md)
 
-```text
-OpportunityOS/
-├── apps/
-│   ├── api/       # FastAPI backend, domain services, schemas, migrations and tests
-│   └── web/       # Next.js frontend, BFF proxy layer, TypeScript UI and API client
-├── infra/
-│   └── postgres/  # Local PostgreSQL infrastructure
-├── docs/
-│   └── evidence/  # Verification reports, live-workflow evidence, limitations, screenshots
-├── DEPLOY.md      # Deployment guide with production checklist
-└── README.md
-```
-
-```text
-Browser ⇄ Next.js (BFF: allowlist proxy + session cookies) ⇄ FastAPI ⇄ PostgreSQL
-                                                          ↑
-                                                Alembic (migrations)
-```
-
-### Technology
-
-| Layer | Technology |
-|---|---|
-| Web application | Next.js, React, TypeScript |
-| API | Python, FastAPI, Pydantic |
-| Persistence | PostgreSQL |
-| ORM & migrations | SQLAlchemy 2.x, Alembic |
-| Validation & contracts | Pydantic schemas and typed frontend API models |
-| Automation | Application-level orchestrator and scheduler |
-| Optional AI | Provider-abstracted structured insights |
-| Export | Excel workbook generation |
-| Local infrastructure | Docker Compose |
-
-### Architectural principles
-
-1. **PostgreSQL is the source of truth.** Excel is an export format, not a competing database.
-2. **Domain rules stay deterministic where correctness matters.** AI can explain and recommend; it must not override lifecycle states, approvals, verified facts, or permissions.
-3. **Source adapters are replaceable.** Each provider is normalized into canonical domain records.
-4. **Lifecycle changes are explicit and traceable.** Applications, outreach, follow-ups, notifications, and automation runs have structured states.
-5. **Idempotency matters.** Repeated ingestion, action generation, and notification sync do not create duplicate work — verified in tests.
-6. **Failure is observable.** Health endpoints, structured logs, and persistent run summaries support troubleshooting.
-7. **Secrets stay out of Git.** Runtime configuration lives in ignored local environment files or deployment secrets.
-8. **Tests never touch real data.** The suite runs against a dedicated database with a fail-loud isolation guard.
-
-## The end-term product
-
-Roadmap goals — not claims that all are implemented today.
-
-1. **Personal profile and preferences** — canonical, editable education, skills, experience, projects, documents, and targeting preferences (foundation: profile model with preference columns and preference-driven scoring exists).
-2. **Opportunity targeting** — first-class role, location, compensation, work-authorization, and timing preferences.
-3. **Company and contact intelligence** — research from legitimate public sources with source provenance and verification states; unknowns stay marked unknown.
-4. **Application preparation** — recommend resume variants, suggest evidence-backed edits, draft role-specific material from the user's real experience. Never invent qualifications.
-5. **Personalized outreach** — distinct contextual drafts for recruiters, hiring managers, founders; tracked approvals and outcomes.
-6. **Daily attention and mobile access** — concise daily brief; responsive web and installable PWA.
-7. **Learning from outcomes** — measure which sources, signals, and patterns lead to replies; inform transparent, adjustable preferences.
-
-## Development status and roadmap
-
-1. ~~Repository audit~~ — **done**: [docs/COMPLETION_AND_DEPLOYMENT_AUDIT.md](docs/COMPLETION_AND_DEPLOYMENT_AUDIT.md) plus the verified hardening pass recorded in [docs/evidence](docs/evidence/).
-2. **Preference and targeting engine** — deepen role, location, compensation, and timing preferences beyond the current foundation.
-3. **Company/contact intelligence** — source provenance and verification states.
-4. **Application and outreach preparation** — connect profile evidence to tailored drafts and human review.
-5. **Source integrations** — only connectors with a legitimate, supportable access path.
-6. **Product-wide UI/UX pass** — consistent typography, forms, empty/error/loading states, accessibility, mobile layout.
-7. **Production readiness** — execute the [DEPLOY.md](DEPLOY.md) checklist: TLS, secrets, backups with tested restore, observability.
-
-Planned work is never presented as shipped functionality.
-
-## Local development
-
-Quick start; full detail in [DEPLOY.md](DEPLOY.md).
-
-**Prerequisites:** Git, Python 3.12+, Node.js 18+, Docker.
-
-```bash
-git clone https://github.com/Sanjayram3269/OpportunityOS.git
-cd OpportunityOS
-
-# 1. PostgreSQL
-cd infra/postgres && cp .env.example .env   # set POSTGRES_PASSWORD
-docker compose up -d && cd ../..
-
-# 2. API
-cd apps/api
-python -m venv .venv && .venv/Scripts/activate   # Windows; use source .venv/bin/activate elsewhere
-pip install -r requirements.txt
-cp .env.example .env    # set DATABASE_URL and API_AUTH_TOKEN
-alembic upgrade head
-uvicorn app.main:app --reload --port 8000
-
-# 3. Web
-cd apps/web
-npm install
-cp .env.example .env.local   # set API_BASE_URL, API_AUTH_TOKEN, BFF_LOGIN_TOKEN, SESSION_SECRET
-npm run dev
-```
-
-Then open **http://localhost:3000/login** and paste your `BFF_LOGIN_TOKEN`. The API listens on `http://localhost:8000` (`/health`, `/health/ready`, `/docs` in dev).
-
-> The browser never holds API credentials — all API traffic goes through the Next.js BFF, which attaches them server-side. There are no `NEXT_PUBLIC_*` secrets by design. Generate secrets with the commands in [DEPLOY.md](DEPLOY.md) and keep them out of Git.
-
-## Testing
-
-```bash
-# Backend (needs PostgreSQL running; creates its own isolated test database)
-cd apps/api && python -m pytest -q          # expect: 1232 passed
-
-# Frontend
-cd apps/web && npm test                     # expect: 93 passed
-npx tsc --noEmit && npx eslint .            # expect: clean
-
-# Live end-to-end workflow (both servers running; hits real external sources)
-apps/api/.venv/Scripts/python.exe docs/evidence/workflow/live_workflow_test.py
-# expect: 62 passed, 0 failed
-```
-
-The backend suite provisions a dedicated `opportunityos_test` database per run (schema dropped, re-migrated, fail-loud isolation guard) — it can never modify development data. The live workflow test is the one deliberate exception: it drives the real stack and writes clearly-marked synthetic records to the development database.
-
-Engineering workflow: inspect, make one coherent scoped change, add tests for success and failure behavior, run the relevant suites, review security boundaries, then record and commit the verified milestone.
-
-## Data and privacy principles
-
-- Store only what the workflow requires.
-- Keep contact details linked to source and verification status.
-- Treat resumes and personal documents as sensitive data.
-- Never hard-code credentials, tokens, or session cookies.
-- Never fabricate company facts, contact details, deadlines, salary, or hiring status.
-- Make external actions visible and auditable.
-- Respect provider terms, access controls, and rate limits.
-- Prefer open-source services; keep optional AI providers configurable.
-
-## Deployment
-
-See **[DEPLOY.md](DEPLOY.md)** for the full guide, including a step-by-step **production deployment checklist** (verification gates, infrastructure, secrets, post-deploy smoke tests). Before exposing the app publicly, review the threat model and limitations in [docs/evidence/LIMITATIONS.md](docs/evidence/LIMITATIONS.md): this is a single-user application and is not ready for multi-user hosting without account and isolation work.
-
-## Contributing
-
-This is an actively developed personal project. Before proposing a change:
-
-- Check existing service and route patterns before adding parallel logic.
-- Reuse canonical models and lifecycle services.
-- Keep migration history coherent.
-- Add tests for success, validation, idempotency, authorization, and failure behavior.
-- Document whether a capability is implemented, partially implemented, or planned.
-
-## North star
-
-> **OpportunityOS turns a broad goal into a prioritized set of real opportunities—and turns each chosen opportunity into a well-prepared, trackable next action.**
-
-Discover intelligently. Decide transparently. Prepare carefully. Act with control. Learn from outcomes.
-
----
-
-**Repository:** [Sanjayram3269/OpportunityOS](https://github.com/Sanjayram3269/OpportunityOS)
-**Owner:** Sanjayram P.
+Built by [Sanjayram P.](https://github.com/Sanjayram3269).

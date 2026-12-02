@@ -185,7 +185,7 @@ class TestArbeitnowAdapterParsing:
         assert opp.opportunity_type == "OTHER"  # no job_types → infer from title → OTHER
         assert opp.location is None
         assert opp.deadline is None
-        assert opp.metadata == {}
+        assert opp.metadata == {"remote": False}
 
     def test_empty_string_fields_treated_as_none(self):
         """Empty strings in optional fields are normalized to None."""

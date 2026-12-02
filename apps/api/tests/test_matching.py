@@ -441,6 +441,14 @@ class TestTypeMatching:
         assert _type_fit_score("FULL_TIME", "FULL_TIME") == 5
         assert _type_fit_score("INTERNSHIP", "INTERNSHIP") == 5
 
+    def test_comma_separated_role_types(self):
+        from app.matching.scorer import _type_fit_score
+
+        preference = "full_time, INTERNSHIP"
+        assert _type_fit_score(preference, "FULL_TIME") == 5
+        assert _type_fit_score(preference, "INTERNSHIP") == 5
+        assert _type_fit_score(preference, "VOLUNTEER") == 2
+
     def test_compatible_type(self):
         """Compatible type → good score."""
         from app.matching.scorer import _type_fit_score
