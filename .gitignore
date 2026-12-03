@@ -37,6 +37,19 @@ dist/
 build/
 coverage/
 
+# Generated verification output
+docs/verification/phase3-exports/
+docs/verification/**/upgrade.sql
+*.stdout
+*.stderr
+
+# Preserved pre-redaction originals (local only)
+docs/evidence/local-originals/
+
+# Phase 2 browser matrix screenshots (README hero image kept)
+docs/evidence/phase2/acceptance/*.jpg
+!docs/evidence/phase2/acceptance/dashboard-light-1440.jpg
+
 # Local databases
 *.db
 *.sqlite
