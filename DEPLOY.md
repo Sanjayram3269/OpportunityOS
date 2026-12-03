@@ -76,7 +76,7 @@ Backend (`apps/api/.env`):
 
 | Variable | Required | Description |
 |---|---|---|
-| `DATABASE_URL` | ✅ | PostgreSQL connection URL |
+| `DATABASE_URL` | ✅ | PostgreSQL connection URL, using the `postgresql+psycopg://` scheme (the psycopg v3 driver is the only one installed) |
 | `API_AUTH_TOKEN` | ✅ | Bearer token required on every API route except `/health*`. **Server-to-server only** — attached by the BFF; never sent to a browser |
 | `ENVIRONMENT` | ✅ | Set to `production` |
 | `DEBUG` | ✅ | Set to `false` |
@@ -235,8 +235,26 @@ export DEBUG=false
 export CORS_ORIGINS=https://your-domain.com
 
 # Run with production server
-uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 4
+uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 1
 ```
+
+**Worker count depends on `AUTOMATION_ENABLED`.** The automation scheduler is
+an `asyncio` loop inside the API process, and its overlap lock is per process.
+Each additional worker therefore starts its own scheduler and can run a
+concurrent discovery/matching cycle against the same database.
+
+| `AUTOMATION_ENABLED` | Workers | Why |
+|---|---|---|
+| `true` (default for an enabled deployment) | `--workers 1` | One scheduler and one overlap lock; no duplicate cycles |
+| `false` | `--workers 2`–`4` | Safe only because no scheduler runs; trigger runs on demand with `POST /automation/run`, which then applies to the single worker that serves it |
+
+If you need more than one worker **and** scheduled automation, run the
+scheduler outside the API workers (a separate single-process service that
+calls `POST /automation/run`) instead of scaling the API out.
+
+For an initial staging deployment, start with `AUTOMATION_ENABLED=false` and
+`--workers 1`. Verify `/health`, `/health/ready`, sign-in and the main
+application flow first, then enable automation as a deliberate second step.
 
 ### Frontend Production
 
