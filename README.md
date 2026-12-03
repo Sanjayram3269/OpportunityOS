@@ -34,7 +34,7 @@ The ingestion pipeline maps listings into a shared opportunity model and links t
 
 The Resume Workspace keeps the original PDF or DOCX private and links extracted claims to their source text. Review and correct claims, resolve conflicts with your saved profile, and explicitly approve the updates you want to apply. You can add manual evidence and review observations from selected public GitHub repositories before using them.
 
-When you tailor a résumé, the workspace compares confirmed skills with an opportunity, highlights gaps, and lets you accept, reject, or edit each proposed change. Five templates support PDF previews, one-page A4 PDF and DOCX exports, and an explicit option for two pages when content overflows. Approved versions retain their evidence links and can be compared, restored into a new draft, or attached to an application.
+When you tailor a résumé, the workspace compares confirmed skills with an opportunity, highlights gaps, and lets you accept, reject, or edit each proposed change. Five templates — minimal, technical, research, AIML, and software — support PDF previews, one-page A4 PDF and DOCX exports, and an explicit option for two pages when content overflows. Approved versions retain their evidence links and can be compared, restored into a new draft, or attached to an application.
 
 Core parsing and tailoring run locally. Optional external AI requires server configuration and consent for the specific document and destination. LibreOffice checks DOCX pagination. OCR and malware scanning use optional local tools. [Resume Workspace guide](docs/PHASE_3_ARCHITECTURE.md)
 
@@ -105,12 +105,14 @@ Open [OpportunityOS sign-in](http://localhost:3001/login) and enter your `BFF_LO
 
 ## Verification
 
-The latest recorded acceptance runs passed **1,380 backend regression tests**, **59 final résumé tests**, and **131 frontend tests**, along with TypeScript, ESLint, and the production build. The résumé suite is a separate targeted run. The data comparison preserved all original rows across **20 tables**, including **1,229 opportunity records**.
+The latest full local regression ran on **3 December 2026** against `main` at commit `f4b33e2`. **1,408 backend tests** passed on a disposable PostgreSQL 18 cluster, and **139 frontend tests** passed across 10 files. ESLint, `tsc --noEmit` and the Next.js production build also passed. Alembic reports one head, `e705_recruiter_intelligence`, with no pending schema changes. The live database sits at that revision with **31 public tables** and **6,027 data rows** plus the Alembic revision row, including **1,229 opportunity records**, and the run left it unchanged.
 
-Browser checks covered **96** combinations of viewport, theme, and Resume Workspace section. Ten PDF and DOCX exports from test documents passed pagination and text validation across all five templates. The isolated browser upload-to-export run remained blocked when automatic approval review rejected the QA frontend startup. The API and component tests covered that workflow, and personal extraction accuracy requires review with a real résumé. [Test results and evidence](docs/PHASE_3_TEST_RESULTS.md)
+Browser checks covered **96** combinations of viewport, theme, and Resume Workspace section. Ten PDF and DOCX exports from synthetic test documents passed pagination and text validation across all five templates. Exports are generated one approved version at a time; there is no batch-export endpoint or batch UI. The QA loop over the templates runs sequentially and stops at the first failure, and reruns produce identical content in DOCX files whose ZIP timestamps differ. The isolated browser upload-to-export run remained blocked when automatic approval review rejected the QA frontend startup. The API and component tests covered that workflow, and personal extraction accuracy requires review with a real résumé.
+
+These checks cover the local stack only. No deployment, SMTP delivery, automated outreach, private LinkedIn action, or application submission was exercised, and none of them is validated.
 
 Run backend tests from `apps/api` with `DATABASE_URL` pointed at a **disposable PostgreSQL instance**. The test harness creates or resets its dedicated test schema. Use `.\.venv\Scripts\python.exe -m pytest -ra -q`. From `apps/web`, run `npm test`, `npm run lint`, `npx tsc --noEmit`, and `npm run build`.
 
-[Security review](docs/PHASE_3_SECURITY_REVIEW.md) · [Operating limits](docs/PHASE_3_KNOWN_LIMITATIONS.md) · [Implementation report](docs/PHASE_3_COMPLETION.md)
+[Current regression results](docs/PHASE_5_TEST_RESULTS.md) · [Phase 3 test results and evidence](docs/PHASE_3_TEST_RESULTS.md) · [Security review](docs/PHASE_3_SECURITY_REVIEW.md) · [Operating limits](docs/PHASE_3_KNOWN_LIMITATIONS.md) · [Implementation report](docs/PHASE_3_COMPLETION.md)
 
 Built by [Sanjayram P.](https://github.com/Sanjayram3269).

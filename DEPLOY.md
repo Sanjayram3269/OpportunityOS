@@ -3,7 +3,7 @@
 ## Prerequisites
 
 - Python 3.12+
-- Node.js 18+
+- Node.js 20.9+
 - PostgreSQL 17+ (or Docker)
 - Git
 
@@ -437,7 +437,7 @@ deployment. Nothing here deploys anything; it only verifies readiness.
 
 ```bash
 cd apps/api
-.venv/Scripts/python.exe -m pytest -q          # expect: 1232 passed
+.venv/Scripts/python.exe -m pytest -q          # expect: 1408 passed (3 December 2026)
 ```
 
 The suite runs against a **dedicated test database** (`opportunityos_test`)
@@ -485,7 +485,8 @@ regressions that inline server-only values.
 ```bash
 # Both servers running (uvicorn :8000, next start :3000), then:
 apps/api/.venv/Scripts/python.exe docs/evidence/workflow/live_workflow_test.py
-# expect: 62 passed, 0 failed
+# expect: 62 passed, 0 failed — last recorded on the October 2026 pass;
+# this test writes to the development database, so re-run it deliberately
 ```
 
 Drives the real stack over HTTP: session login + cookie flags, live

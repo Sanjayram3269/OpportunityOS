@@ -18,7 +18,7 @@ The isolated test PostgreSQL cluster runs on loopback port 55439. Pytest refuses
 
 A private custom-format `pg_dump` was taken before the migration. The manifest is `verification/PHASE_3_DATA_BASELINE.json`; the binary backup remains outside the repository. Its actual baseline contains **1,229 opportunities**.
 
-`verification/PHASE_3_DATA_INTEGRITY.json` confirms every baseline ID remains. `verification/PHASE_3_ROW_INTEGRITY.json` compares PostgreSQL COPY values directly against the private backup without restoring a database: **20 original data tables checked, zero missing original rows, zero changed original column values**. The expected Alembic revision change is excluded. This also verifies preservation of profile, application, company and opportunity data rather than merely comparing totals.
+`verification/PHASE_3_DATA_INTEGRITY.json` confirms every baseline ID remains. `verification/PHASE_3_ROW_INTEGRITY.json` compares PostgreSQL COPY values directly against the private backup without restoring a database: **20 original data tables checked, zero missing original rows, zero changed original column values**. The expected Alembic revision change is excluded. This also verifies preservation of profile, application, company and opportunity data rather than merely comparing totals. The baseline manifest, the integrity records and the private archive are local evidence; they are retained on this machine and are not committed.
 
 ## Available personal evidence
 

@@ -17,10 +17,8 @@ The API suite covered duplicate creation and handoff protection, missing fields,
 
 The browser receipt was simulated. It verified the local state machine and timeline, with no employer portal submission. The configured development database could not connect and Docker's engine API returned HTTP 500. The development migration and live-data comparison were not performed.
 
-- [Full backend log](verification/PHASE_4_BACKEND.log)
-- [Focused backend log](verification/PHASE_4_TARGETED.log)
-- [Frontend log](verification/PHASE_4_FRONTEND.log)
-- [Build log](verification/PHASE_4_BUILD.log)
+The full backend, focused backend, frontend and build console logs were captured locally as `PHASE_4_BACKEND.log`, `PHASE_4_TARGETED.log`, `PHASE_4_FRONTEND.log` and `PHASE_4_BUILD.log`. `.log` files are local-only evidence and are not committed.
+
 - [Browser checks](verification/PHASE_4_BROWSER.json)
 - [Simulated receipt screenshot](verification/PHASE_4_BROWSER_RECEIPT.jpg)
 - [Isolated migration comparison](verification/PHASE_4_MIGRATION_INTEGRITY.json)

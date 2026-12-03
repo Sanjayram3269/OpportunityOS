@@ -39,6 +39,8 @@ ReportLab generates PDFs with embedded Vera fonts and an 11 pt body. DOCX uses o
 
 Every export is text-extracted and page-count checked. DOCX is rendered by LibreOffice before acceptance. Overflow produces an actionable error; two pages require an explicit request. The implementation never silently shrinks typography or crops content. Unsupported characters fail explicitly. Generated DOCX/PDF links preserve visible HTTPS URLs without fetching targets. Layout previews are private, transient PDFs; downloads revalidate ownership, evidence and content hash.
 
+Export runs per approved version: `POST /versions/{id}/export` records one `resume_exports` row and stores the generated artifact, so repeated calls are not idempotent. There is no batch-export endpoint and no batch UI. `scripts/phase3_export_qa.py` is a synthetic acceptance loop over the five templates that renders through the same `render.generate` path without touching the database. It is sequential and stops at the first failing template, it writes only labelled `SYNTHETIC-QA-` files, and reruns produce content-identical DOCX files whose ZIP entry timestamps differ, so byte hashes are not comparable between runs.
+
 ## API and frontend
 
 `verification/PHASE_3_API_INVENTORY.json` lists **27 paths / 29 operations**, all under authenticated `/resumes`. These cover upload/document/original/delete/retention, evidence/profile import/source linking, questions, reconciliation, analysis, GitHub, opportunity matching, versions/review/approval/restore/compare, preview/export/download, application attachment, consent and optional AI suggestions.

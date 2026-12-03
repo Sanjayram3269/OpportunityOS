@@ -82,7 +82,7 @@ Next.js emits a non-failing warning about a package-lock outside the Git reposit
 
 ## Exact local commands
 
-From `C:\Users\SANJAYRAM\OpportunityOS\apps\api`:
+From `apps/api` at the repository root:
 
 ```powershell
 .\.venv\Scripts\python.exe scripts/check_local_database.py
@@ -90,7 +90,7 @@ From `C:\Users\SANJAYRAM\OpportunityOS\apps\api`:
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-From `C:\Users\SANJAYRAM\OpportunityOS\apps\web`:
+From `apps/web` at the repository root:
 
 ```powershell
 npm run dev -- --port 3001

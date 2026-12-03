@@ -30,8 +30,14 @@ The Phase 5 code has passed isolated acceptance. Development activation and real
 
 ## Sequential isolated acceptance · November 22, 2026
 
-**Isolated acceptance passed. Live development activation remains pending.** The approved populated rehearsal preserved counts, keys and existing values across all 26 non-Alembic tables. The sequential rerun passed 1,400 backend tests with zero failures or skips, TypeScript, ESLint, the production build, and fresh browser acceptance. The preceding verified suites covered 117 focused backend tests and 137 frontend tests.
+**Isolated acceptance passed. Live development activation remained pending at that point.** The approved populated rehearsal preserved counts, keys and existing values across all 26 non-Alembic tables. The sequential rerun passed 1,400 backend tests with zero failures or skips, TypeScript, ESLint, the production build, and fresh browser acceptance. The preceding verified suites covered 117 focused backend tests and 137 frontend tests.
 
 ESLint passed independently and again before the build, using existing rules. The original diagnostic-free exit remains unexplained. Chrome stalled before the first workflow request, so fresh acceptance completed on Edge. All six viewport and theme combinations passed, along with the approved synthetic workflow and access-control checks. The fixture services were stopped after verification. [Results and fresh evidence](PHASE_5_TEST_RESULTS.md)
 
 The separate live integrity investigation established that the recovered database was reachable at `e703_resume`. This sequential run left live data and configuration outside its scope. Both pending revisions, `e704_applications` and `e705_recruiter_intelligence`, require explicit owner approval before live migration. Real delivery and restricted external integrations remain untested. [Live readiness and approval gates](PHASE_5_DEVELOPMENT_DB_READINESS.md)
+
+## Current-state verification · December 3, 2026
+
+The development-database rows above describe 22 November and are now historical. The recovered instance is reachable through the API configuration and is at `e705_recruiter_intelligence` with 31 public tables and 6,027 data rows, so both `e704_applications` and `e705_recruiter_intelligence` have been applied. A full local regression passed 1,408 backend and 139 frontend tests, and an authenticated smoke check returned 1,229 live opportunities through the BFF. [Current results](PHASE_5_TEST_RESULTS.md)
+
+Real delivery, restricted LinkedIn and inbox integrations, automated outreach and application submission remain unvalidated, and no SMTP credentials were added during verification.

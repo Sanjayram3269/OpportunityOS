@@ -15,17 +15,17 @@ The populated migration rehearsal passed. The acceptance run stopped after the f
 | Preservation | Counts, primary keys and existing-column row digests matched across all 26 pre-existing non-Alembic tables. |
 | New schema | Verified the four expected tables, their foreign-key targets, and the company research index. The new JSON columns were null on existing lead and message fixtures. |
 
-The six populated tables each had one synthetic row. `applications`, `companies`, `leads`, `messages`, `notifications` and `opportunities` each retained ID `1` and an identical digest of existing values. The other 20 pre-existing non-Alembic tables remained empty. The fixture run establishes behavior on the populated test schema rather than live PostgreSQL 17.11. [Offline preview](verification/phase5-isolated-final/upgrade.sql) · [Preservation comparison](verification/phase5-isolated-final/rehearsal.json) · [Rehearsal log](verification/phase5-isolated-final/rehearsal.log)
+The six populated tables each had one synthetic row. `applications`, `companies`, `leads`, `messages`, `notifications` and `opportunities` each retained ID `1` and an identical digest of existing values. The other 20 pre-existing non-Alembic tables remained empty. The fixture run establishes behavior on the populated test schema rather than live PostgreSQL 17.11. The offline SQL preview (`upgrade.sql`), the preservation comparison (`rehearsal.json`) and the rehearsal `rehearsal.log` are local-only evidence: generated SQL and `.log` files are excluded from version control, and the JSON record is kept on this machine but not committed.
 
 ## Regression and browser results
 
 | Check | Fresh result |
 | --- | --- |
-| Focused backend | 117 passed. [Log](verification/phase5-isolated-final/targeted.log) |
-| Full backend | Interrupted after the stop condition. The last printed progress marker was 87%. The partial log supplies no final pass count. [Log](verification/phase5-isolated-final/backend.log) |
-| Frontend | 137 passed across 10 files. [Log](verification/phase5-isolated-final/frontend.log) |
+| Focused backend | 117 passed. `targeted.log` (local) |
+| Full backend | Interrupted after the stop condition. The last printed progress marker was 87%. The partial log supplies no final pass count. `backend.log` (local) |
+| Frontend | 137 passed across 10 files. `frontend.log` (local) |
 | TypeScript | `tsc --noEmit` completed successfully and the sequence advanced to ESLint. |
-| ESLint | Frontend sequence exited with code 1 at this step, with no diagnostic or completed lint result. [Log](verification/phase5-isolated-final/lint.log) |
+| ESLint | Frontend sequence exited with code 1 at this step, with no diagnostic or completed lint result. `lint.log` (local) |
 | Production build | Pending. The command was gated on a successful lint run. |
 | Fresh browser | Pending. The fixture API and BFF were prepared but never started. Previous screenshots and test results remain historical evidence. [Earlier results](PHASE_5_TEST_RESULTS.md) |
 

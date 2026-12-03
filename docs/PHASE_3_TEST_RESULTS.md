@@ -37,7 +37,7 @@ This is a small fixture acceptance evaluation, not a representative accuracy ben
 
 ## Export and visual review
 
-All ten output files are in `verification/phase3-exports` with `SYNTHETIC-QA-` names. Every output passed page-count and text-preservation checks with an 11 pt body. Overflow rejection and explicit two-page allowance are enforced. All DOCX files were separately rendered using the document skill’s bundled `render_docx.py`; page PNGs and intermediate PDFs are retained in the template-specific render folders.
+All ten output files were written to `verification/phase3-exports` with `SYNTHETIC-QA-` names; that directory is generated locally by `apps/api/scripts/phase3_export_qa.py` and is not committed. Every output passed page-count and text-preservation checks with an 11 pt body. Overflow rejection and explicit two-page allowance are enforced. All DOCX files were separately rendered using the document skill’s bundled `render_docx.py`; page PNGs and intermediate PDFs are retained in the template-specific render folders.
 
 Visual inspection covered the full layout contact sheet and enlarged PDF/DOCX pages. It found and corrected name/contact ordering and repeated derived education fields. Final pages show readable single-column text, preserved prototype/team/negative-production qualifiers, section hierarchy, links and no observed clipping or overlap. Synthetic fixtures are QA artifacts, not deliverable personal resumes.
 
@@ -48,3 +48,7 @@ The actual authenticated development app was reviewed at 360, 390, 768 and 1440 
 These checks validate the real pending-evidence workspace; they do not represent a browser upload-to-export end-to-end run. Automatic approval review rejected starting the separate QA frontend, including a safer loopback-bound attempt, with only “blocked by policy” as the reason. The isolated API and component integration tests cover those write/export workflows. No synthetic personal data was introduced into the live application to bypass this boundary.
 
 A final populated matching check used canonical opportunity 35945 (Cambridge Consultants, AI Engineering Internship 2027). All eight width/theme combinations retained visible UNKNOWN eligibility and 0% confirmed coverage for the pending source, without overflow/API alerts; see `verification/PHASE_3_BROWSER_MATCH_FINAL.json`. Final-build tailoring showed explicit claim-subset selection and correctly blocked creation with zero confirmed claims.
+
+## Subsequent verification · December 3, 2026
+
+A later full local regression re-ran the current build: 1,408 backend and 139 frontend tests passed, ESLint, TypeScript and the production build passed, and the five-template DOCX batch re-validated 10 of 10 synthetic outputs through the same renderer. The counts above describe the 3 November run and are left unchanged. [Current results](PHASE_5_TEST_RESULTS.md)

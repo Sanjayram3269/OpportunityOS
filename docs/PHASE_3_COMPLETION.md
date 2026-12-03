@@ -36,7 +36,7 @@ The existing geographic/joining/compensation preferences and canonical opportuni
 | Live responsive browser checks | 96 checks, four widths × two themes × 12 sections; no measured horizontal overflow/API alerts |
 | Original data integrity | All original values/rows preserved across 20 tables; private backup retained |
 
-See [test results](PHASE_3_TEST_RESULTS.md) for evidence files, workflow coverage and precise evaluation limits. Screenshots and labelled synthetic export artifacts are under `verification/phase3-browser` and `verification/phase3-exports`.
+See [test results](PHASE_3_TEST_RESULTS.md) for evidence files, workflow coverage and precise evaluation limits. Screenshots and labelled synthetic export artifacts are under `verification/phase3-browser` and `verification/phase3-exports`. The export directory is generated locally by `apps/api/scripts/phase3_export_qa.py` and is not committed.
 
 ## Acceptance boundaries
 
